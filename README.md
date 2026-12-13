@@ -65,7 +65,9 @@ Yeni anahtar kelime eklemek için `SEARCH_FOLDERS` listesine yazman yeterli.
 - **CV:** `alperen-osman-simsek.pdf` düzeninde, İngilizce.
   - Özet ilanın alanına göre değişir; İngilizce isteyen ilanda "Fluent English (C1)..." ile başlar. Çalışma izni satırı yok.
   - CV'deki hiçbir bilgi silinmez, yenisi uydurulmaz (`verify_cv`).
-- **Cover letter:** İngilizce, birinci şahıs. Bursa'da yaşadığını ve çalışabileceğin şehirleri söyler. Yapay zekâ kalıpları her üretimde kontrol edilir ([style_check.py](style_check.py)).
+- **Cover letter:** ilan Türkçe yazılmışsa **Türkçe**, İngilizce yazılmışsa İngilizce. Birinci şahıs, Bursa'da yaşadığını ve çalışabileceğin şehirleri söyler.
+  - Türkçe mektup: "Sayın … İşe Alım Ekibi" ile başlar, "Saygılarımla" ile biter. Kanıtlar CV'deki başarıların birebir Türkçesidir (`EVIDENCE_FIRST_TR`, aynı rakamlar). Beceri adları Türkçeleştirilir (kök neden analizi, otomasyon...).
+  - Yapay zekâ kalıpları (İngilizce ve Türkçe: "tutkulu", "dinamik", "değer katmak"...) her üretimde kontrol edilir ([style_check.py](style_check.py)).
 
 ## Kullanım
 
@@ -78,9 +80,20 @@ python -m pytest -q tests
 ```
 
 - **Bu bilgisayarda her gün:** `powershell -ExecutionPolicy Bypass -File install_task.ps1` komutu "ALgpt Turkiye Daily Jobs" görevini kurar. Polonya görevine dokunmaz.
-- **GitHub Actions:** ayrı bir repo açıp şu Secrets'ları eklemek gerekir: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, STATE_KEY, CANDIDATE_*.
+## Online kurulum: GitHub Actions (repo: alperensomsek/turkish, public = sınırsız dakika)
+
+Her gün 05:17 UTC'de (08:17 Türkiye) kendiliğinden çalışır; *Actions → ALgpt Turkiye Daily Jobs → Run workflow* ile elle de başlatılır. Polonya botundan tamamen ayrıdır: ayrı Telegram botu, ayrı şifreli hafıza (kendi `STATE_KEY`'i).
+
+| Secret | Değer |
+|---|---|
+| `TELEGRAM_BOT_TOKEN` | Türkiye için @BotFather'dan açılan **yeni** botun token'ı |
+| `TELEGRAM_CHAT_ID` | yeni bota bir mesaj attıktan sonra `https://api.telegram.org/bot<TOKEN>/getUpdates` içindeki `chat.id` |
+| `STATE_KEY` | yereldeki `.env` ile aynı (Türkiye'ye özel anahtar) |
+| `CANDIDATE_EMAIL` / `CANDIDATE_PHONE` / `CANDIDATE_LINKEDIN` / `CANDIDATE_LOCATION` | CV başlığındaki bilgiler |
+
+Hata olursa Telegram'a "⚠️ ALgpt Türkiye günlük çalışması hata verdi" mesajı ve log linki gelir. GitHub sunucularının IP'si Kariyer.net'in insan doğrulamasına daha sık takılabilir; o gün Kariyer.net ilanları arama kartı bilgisiyle değerlendirilir.
 
 ## Bilinen sınırlar
 - Bazı Türk şirketlerinin ilan listesi link yerine JavaScript butonlarıyla çalışıyor (ör. Akbank, Garanti BBVA). Sağlık raporunda "❌ ilan linki yok" görünen şirketler bu türden. Bu şirketlerin ilanları Kariyer.net ve LinkedIn'den gelir.
 - Kariyer.net insan doğrulaması gösterebilir; bot bu doğrulamaları çözmez.
-- Cover letter İngilizce. Türkçe ilanlar için Türkçe mektup istenirse eklenebilir.
+- CV her zaman İngilizce (Türkiye CV'n İngilizce); mektup ilanın diline göre değişir.

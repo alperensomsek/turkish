@@ -23,7 +23,7 @@ GITHUB = os.getenv("CANDIDATE_GITHUB", "github.com/alperenosmansimsek")
 # CV başlığındaki adres satırı (ör. "16580, Bursa, Turkiye"); posta kodu public repoda görünmesin diye env'de.
 LOCATION = os.getenv("CANDIDATE_LOCATION", "Bursa, Turkiye")
 # Çalışılabilecek şehirler (mektupta ve konum filtresinde): location_filter.py ile aynı.
-WORK_CITIES = "Istanbul, Kocaeli, Bursa, Ankara, Balikesir, Eskisehir or Kutahya"
+WORK_CITIES = "Istanbul, Kocaeli, Bursa, Ankara, Balıkesir, Eskişehir or Kütahya"
 
 # Model bu metni ilanlarla karşılaştırır (İngilizce, kısa ve yoğun tut).
 SUMMARY = (
@@ -164,6 +164,29 @@ EVIDENCE_FIRST = [
     "At university I handled exam and course documentation for more than 600 students and ran Kanban-style "
     "meetings for a society of 280 members.",
 ]
+
+# Türkçe ilanlara yazılan mektuplar için EVIDENCE_FIRST'ün birebir Türkçesi (AYNI SIRADA, aynı rakamlar).
+EVIDENCE_FIRST_TR = [
+    "Amazon'da ürünleri EMEA ve ABD pazar yeri mevzuatına, güvenlik standartlarına ve şirket politikalarına göre "
+    "inceleyip sınıflandırdım; amacımız hem müşteriyi hem satıcıyı korumaktı.",
+    "Güvenlik politikası ihlallerini kendisi sınıflandıran, tarayıcı tabanlı bir otomasyon aracı geliştirdim. Vaka "
+    "başına denetim süresi 5-10 dakikadan 10-15 saniyeye indi ve bu çalışma bana iki kez Ayın Çalışanı ödülü getirdi.",
+    "Her ay 1.000'den fazla vakayı Python ile analiz ettim, EMEA ve ABD risk ekipleri için Power BI dashboard'ları "
+    "hazırladım ve tekrar eden denetim hatalarının kök nedenini 5 Neden yöntemiyle bulup çözdüm.",
+    "OCR çevirileriyle ilgili bir iç projede 4'ten fazla ekipte iyileştirmeleri yönettim. 20'den fazla çalışma "
+    "arkadaşımla 400'ü aşkın doküman üzerinde raporlama yaptık ve hata oranını %90'ın üzerinde düşürdük.",
+    "20'den fazla çalışma arkadaşıma iç süreçler konusunda SOP'lara dayalı eğitimler verdim.",
+    "JavaScript ve yapay zekâ araçlarıyla yazdığım Chrome eklentisi Amazon'da şirket içi araç olarak kullanılmaya "
+    "başlandı. %99 anahtar kelime doğruluğuna ulaştı, manuel inceleme yükünü %97,5 azalttı ve 20'den fazla kişi "
+    "tarafından kullanılıyor.",
+    "DenizBank'ta veri analisti stajyeri olarak Bireysel ve KOBİ bankacılığı ekipleri için satış ve hizmet kalitesi "
+    "üzerine 5'ten fazla Excel raporu hazırladım; raporlar haftada yaklaşık 2 saat kazandırdı. 20'den fazla hizmet "
+    "anketi de yürüttüm.",
+    "Üniversitede 600'den fazla öğrencinin sınav ve ders dokümantasyonunu planladım, 280 üyeli bir toplulukta Kanban "
+    "yöntemiyle toplantılar düzenledim.",
+]
+EDUCATION_TR = ("Varşova'daki University of Economics and Computer Sciences'tan Bilgisayar Bilimleri yüksek lisans "
+                "(GPA 4.75/5.0) ve Uludağ Üniversitesi'nden Matematik lisans derecem var.")
 
 UNIVERSITY_MSC = "University of Economics and Computer Sciences in Warsaw"
 UNIVERSITY_BSC = "Uludag University"

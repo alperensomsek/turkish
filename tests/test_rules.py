@@ -177,3 +177,21 @@ def test_letter_for_turkey(a, tmp_path):
         assert ai_style_issues(text) == [], text
         pdf = write_letter_pdf(job, r, a.matcher, out_dir=str(tmp_path))
         assert verify_letter_pdf(pdf, L) == []
+
+
+def test_turkish_posting_gets_turkish_letter(a):
+    from letters import build_letter, letter_text, posting_is_turkish
+    from style_check import ai_style_issues
+    job = {"url": "tr1", "site": "kariyer", "location": "Bursa", "title": "Süreç Geliştirme Uzmanı", "company": "Tofaş",
+           "description": TR + "Kök neden analizi, süreç iyileştirme, otomasyon fırsatlarının belirlenmesi, ileri düzey "
+                               "Excel, SQL, Python ve raporlama."}
+    assert posting_is_turkish(job) and not posting_is_turkish(CV_JOBS[2])
+    L = build_letter(job, a.evaluate_job(job), a.matcher)
+    text = letter_text(L)
+    assert L["lang"] == "tr" and text.startswith("Sayın Tofaş İşe Alım Ekibi,") and "Saygılarımla," in text
+    assert "Kariyer.net'te" in text and "Bursa" in text
+    assert not re.search(r"root cause analysis|automation|Dear|Kind regards", text)
+    assert not L["achievements"][0].startswith("Ayrıca")
+    assert ai_style_issues(text) == [], text
+    for fact in ["5-10 dakikadan 10-15 saniyeye", "1.000'den fazla", "%90"]:   # rakamlar CV ile aynı
+        assert any(fact in e for e in __import__("profile_data").EVIDENCE_FIRST_TR)

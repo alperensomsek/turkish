@@ -91,4 +91,4 @@ jobs:
         run: |
           curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
             --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
-            --data-urlencode "text=⚠️ ALgpt günlük çalışması hata verdi: ${RUN_URL}" > /dev/null || true
+            --data-urlencode "text=⚠️ ALgpt Türkiye günlük çalışması hata verdi: ${RUN_URL}" > /dev/null || true

@@ -82,7 +82,8 @@ def _num(n: int) -> str:
 
 
 def _slug(s: str, n: int = 60) -> str:
-    s = unicodedata.normalize("NFKD", (s or "").replace("ł", "l").replace("Ł", "L")).encode("ascii", "ignore").decode()
+    s = (s or "").replace("ł", "l").replace("Ł", "L").replace("ı", "i").replace("İ", "I")  # Türkçe ı/İ ASCII'ye
+    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode()
     return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")[:n].strip("-")
 
 
@@ -127,7 +128,147 @@ def _short_quote(text: str, limit: int = 115) -> str:
     return text[:limit].rsplit(" ", 1)[0].rstrip(",;:") + "..."
 
 
+TR_MONTHS = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım",
+             "Aralık"]
+TR_NUMBERS = ["sıfır", "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz", "on", "on bir", "on iki"]
+# "Kariyer.net'te gördüğüm" gibi doğru ekli site adları (ek, ünlü uyumuna göre elle yazıldı).
+SITE_NAMES_TR = {"kariyer": "Kariyer.net'te", "linkedin": "LinkedIn'de", "indeed": "Indeed'de",
+                 "glassdoor": "Glassdoor'da", "techcareer": "Techcareer.net'te", "yenibiris": "Yenibiriş'te",
+                 "secretcv": "SecretCV'de"}
+PRETTY_TR = {"root cause analysis": "kök neden analizi", "automation": "otomasyon", "compliance": "uyum",
+             "audit": "denetim", "process improvement": "süreç iyileştirme", "reporting": "raporlama",
+             "data analysis": "veri analizi", "quality assurance": "kalite güvence", "risk management": "risk yönetimi",
+             "data visualization": "veri görselleştirme", "data validation": "veri doğrulama", "mentoring": "mentorluk",
+             "Agile": "çevik yöntemler", "training": "eğitim", "internal audit": "iç denetim",
+             "quality control": "kalite kontrol"}
+GAP_TR = {"payroll": "bordro", "accounting": "muhasebe", "tax": "vergi", "treasury": "hazine", "recruitment": "işe alım",
+          "HR": "insan kaynakları", "sales": "satış", "marketing": "pazarlama", "procurement": "satın alma",
+          "logistics": "lojistik", "legal": "hukuk", "customer support": "müşteri hizmetleri"}
+
+
+def posting_is_turkish(job: dict) -> bool:
+    """İlan metni Türkçe mi? (bağlaç oranı; başlık İngilizce olsa da metin Türkçeyse Türkçe mektup)."""
+    from analyzer import ENGLISH_STOPWORDS, TURKISH_STOPWORDS
+    words = re.findall(r"[a-zçğıöşüâîû]+", (job.get("description") or "").replace("İ", "i").lower())
+    if len(words) < 25:
+        words = re.findall(r"[a-zçğıöşüâîû]+", f"{job.get('title', '')} {job.get('description', '')}"
+                           .replace("İ", "i").lower())
+    tr = sum(w in TURKISH_STOPWORDS for w in words)
+    en = sum(w in ENGLISH_STOPWORDS for w in words)
+    return tr > en
+
+
+def build_letter_tr(job: dict, result: dict, matcher=None) -> dict:
+    """Türkçe ilanlara Türkçe mektup: aynı yapı, aynı kanıtlar (EVIDENCE_FIRST_TR), Alperen'in ağzından."""
+    company = _strip_emoji(_clean_company(job.get("company")))
+    role = _strip_emoji(job.get("title") or "") or "ilgili pozisyon"
+    site = (job.get("site") or "").lower()
+    where = "kariyer sayfanızda" if job.get("company_site") else SITE_NAMES_TR.get(site, "")
+    matched = [PRETTY.get(s, s) for s in result.get("matched_skills", [])]
+    matched = sorted(matched, key=lambda m: TOOLS_FIRST.index(m) if m in TOOLS_FIRST else 99)[:8]
+    matched = [PRETTY_TR.get(m, m) for m in matched]  # "root cause analysis" -> "kök neden analizi"
+    total = result.get("skill_total", 0)
+    english = bool(re.search(r"\benglish\b|ingilizce", f"{role} {job.get('description', '')}", re.I))
+    gap = result.get("gap") or domain_gap(role)
+    gap_tr = GAP_TR.get(gap, gap)
+    seed = int(hashlib.sha1(f"{job.get('url')}|{role}".encode()).hexdigest(), 16)
+
+    def pick(options: list, slot: int) -> str:
+        return options[(seed >> (slot * 5)) % len(options)]
+
+    at = f"{company} bünyesindeki " if company else ""
+    first = pick([
+        f"{at}{role} pozisyonu için başvuruyorum" + (f"; ilanı {where} gördüm." if where else "."),
+        (f"{where[:1].upper()}{where[1:]} gördüğüm " if where else "") + f"{at}{role} ilanınız için başvurmak istiyorum.",
+        f"{at}{role} pozisyonuna başvurumu iletmek istiyorum" + (f", ilanı {where} gördüm." if where else "."),
+    ], 0)
+    amazon = pick([
+        "Son iki yılda Amazon Corporate Services Poland'da Compliance Associate olarak çalıştım; ürünleri EMEA ve ABD "
+        "mevzuatına ve güvenlik standartlarına göre kontrol etmek günlük işimdi, bu yüzden detaylara dikkat etmeye "
+        "alışkınım.",
+        "İki yıl boyunca Amazon Corporate Services Poland'da Compliance Associate olarak çalıştım. Her gün ürünleri "
+        "EMEA ve ABD kurallarına göre inceledim ve doğru sonuca ulaşmak işin olağan bir parçasıydı.",
+    ], 1)
+    where_i_work = pick([
+        "Bursa'da yaşıyorum; İstanbul, Kocaeli, Bursa, Ankara, Balıkesir, Eskişehir ve Kütahya'da ya da uzaktan "
+        "çalışabilirim.",
+        "Şu an Bursa'dayım ve İstanbul, Kocaeli, Bursa, Ankara, Balıkesir, Eskişehir, Kütahya ya da uzaktan çalışmaya "
+        "açığım.",
+    ], 8)
+    langs = pick([
+        "İngilizcem C1 seviyesinde; Amazon'da her gün İngilizce çalıştım.",
+        "İngilizceyi iş ortamında C1 seviyesinde kullanıyorum.",
+    ], 2) if english else ""
+    opening = " ".join(p for p in [first, langs, amazon, where_i_work] if p)
+
+    if matcher is not None:
+        _, vec = matcher.semantic(job)
+        idx = [P.ACHIEVEMENTS.index(a) for a in matcher.best_achievements(vec, n=3)]
+    else:
+        idx = [0, 1, 2]
+    achievements = [P.EVIDENCE_FIRST_TR[i] for i in idx]
+
+    if gap:
+        lead_in = pick([
+            f"Daha önce doğrudan {gap_tr} alanında çalışmadığımı açıkça belirtmek isterim. Bu role katabileceklerim "
+            f"şunlar:",
+            f"Açık söylemem gerekirse {gap_tr} alanında doğrudan deneyimim yok. Ancak bu rolün gerektirdiği işlerin "
+            f"önemli bir kısmı her gün yaptıklarıma yakın:",
+        ], 3)
+    else:
+        lead_in = pick([
+            "Bu pozisyonla ilgili birkaç deneyimim:",
+            "İlanınızla örtüşen çalışmalarımdan bazıları:",
+            "Bu rol için anlamlı olduğunu düşündüğüm birkaç örnek:",
+        ], 3)
+
+    skills = ""
+    if total >= 4 and len(matched) >= 2 and len(matched) / total >= 0.4:
+        top = _join_tr(matched[:3])
+        n = TR_NUMBERS[len(matched)] if len(matched) < len(TR_NUMBERS) else str(len(matched))
+        t = TR_NUMBERS[total] if total < len(TR_NUMBERS) else str(total)
+        skills = pick([
+            f"İlanda saydığınız beceri ve araçların hepsi zaten günlük işimin parçası, örneğin {top}."
+            if len(matched) >= total else
+            f"İlanda saydığınız {t} beceri ve araçtan {n} tanesini, örneğin {top}, zaten günlük işimde kullanıyorum.",
+            f"{top} gibi ilanda geçen konular benim için yeni değil; bunlarla her gün çalışıyorum.",
+        ], 4)
+
+    edu = P.EDUCATION_TR
+    tool = pick([
+        "İş dışında da Python ile küçük araçlar geliştiriyorum; bu ilanı da kendi yazdığım bir iş arama aracı sayesinde "
+        "buldum.",
+        "Tekrar eden işleri fark edip sadeleştirmeyi seviyorum. Bu ilana da kendi geliştirdiğim küçük bir iş arama "
+        "aracıyla ulaştım.",
+    ], 6)
+    closing = pick([
+        "Pozisyonu kısa bir görüşmede konuşmaktan memnuniyet duyarım. Zaman ayırdığınız için teşekkür ederim.",
+        "Uygun olduğunuz bir zamanda görüşmek isterim. Başvurumu incelediğiniz için teşekkür ederim.",
+        (f"Deneyimimin {company} ekibine katkı sağlayabileceğini düşünüyorsanız görüşmekten memnuniyet duyarım. "
+         if company else "Deneyimimin ekibinize katkı sağlayabileceğini düşünüyorsanız görüşmekten memnuniyet duyarım. ")
+        + "Teşekkür ederim.",
+    ], 7)
+    L = {
+        "lang": "tr", "company": company, "role": role, "matched": matched, "total": total, "gap": gap,
+        "english": english, "greeting": f"Sayın {company} İşe Alım Ekibi," if company else "Sayın Yetkili,",
+        "opening": opening, "lead_in": lead_in, "pairs": [], "achievements": achievements, "skills": skills,
+        "background": f"{edu} {tool}", "closing": closing, "ref": reference_id(job),
+        "sign_off": "Saygılarımla,", "title_line": f"Başvuru: {role}" + (f", {company}" if company else ""),
+        "date": f"{date.today().day} {TR_MONTHS[date.today().month - 1]} {date.today().year}",
+    }
+    for k in ("opening", "lead_in", "skills", "background", "closing"):
+        L[k] = _no_dashes(L[k])
+    return L
+
+
+def _join_tr(items: list) -> str:
+    items = [i for i in items if i]
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " ve " + items[-1]
+
+
 def build_letter(job: dict, result: dict, matcher=None) -> dict:
+    if posting_is_turkish(job):  # Türkçe ilan → Türkçe mektup
+        return build_letter_tr(job, result, matcher)
     company = _strip_emoji(_clean_company(job.get("company")))
     role = _strip_emoji(job.get("title") or "") or "this position"
     at = f" at {company}" if company else ""
@@ -261,7 +402,7 @@ def letter_text(L: dict) -> str:
     """Mektubun düz metni (kontroller ve testler için)."""
     parts = [L["greeting"], L["opening"], L["lead_in"]]
     parts += [f'"{_short_quote(q)}" {e}' for q, e in L["pairs"]] + L["achievements"]
-    parts += [L["skills"], L["background"], L["closing"], "Kind regards,", P.NAME]
+    parts += [L["skills"], L["background"], L["closing"], L.get("sign_off", "Kind regards,"), P.NAME]
     return "\n".join(p for p in parts if p)
 
 
@@ -325,9 +466,9 @@ def _render(L: dict, scale: float):
     pdf.line(pdf.l_margin, pdf.get_y() + 1, pdf.l_margin + w, pdf.get_y() + 1)
     pdf.ln(5 * s)
 
-    para(f"{date.today():%d %B %Y}", size=9.5, color=MUTED, lh=4.6, after=2.0)
-    para(f"Application for {L['role']}" + (f", {L['company']}" if L["company"] else ""), size=11.5, style="B",
-         lh=6, after=3.0)
+    para(L.get("date") or f"{date.today():%d %B %Y}", size=9.5, color=MUTED, lh=4.6, after=2.0)
+    para(L.get("title_line") or (f"Application for {L['role']}" + (f", {L['company']}" if L["company"] else "")),
+         size=11.5, style="B", lh=6, after=3.0)
     para(L["greeting"])
     para(L["opening"])
     para(L["lead_in"], after=1.8)
@@ -351,7 +492,7 @@ def _render(L: dict, scale: float):
     para(L["background"])
     para(L["closing"], after=4)
 
-    para("Kind regards,", after=0.8)
+    para(L.get("sign_off", "Kind regards,"), after=0.8)
     para(P.NAME, style="B", after=0)
     return pdf
 

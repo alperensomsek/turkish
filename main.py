@@ -107,7 +107,7 @@ def send_pending(args, state, analyzer, notifier, counts):
     print(f"\n📨 {len(queue)} uygun ilan kuyrukta; en iyi {len(todo)} tanesi gönderiliyor"
           + (" (cover letter ile)" if not args.no_letters else "") + (" (ilana özel CV ile)" if not args.no_cv else "")
           + "...")
-    notifier.send_text(f"🤖 <b>ALgpt</b> — bugün {len(todo)} ilan"
+    notifier.send_text(f"🤖 <b>ALgpt Türkiye</b> — bugün {len(todo)} ilan"
                        + (" + cover letter" if not args.no_letters else "") + (" + CV" if not args.no_cv else "")
                        + (f" (kuyrukta {len(queue) - len(todo)} tane daha)" if len(queue) > len(todo) else ""))
     from cv_builder import write_cv_pdf
@@ -189,7 +189,7 @@ def main():
                + f" | kuyrukta {len(state.pending)} | {minutes:.0f} dk"
                + (" | ⏱️ süre doldu, yarın kaldığı yerden" if scraper and scraper.stopped_early else ""))
     print("\n" + "=" * 60 + f"\n🏁 {summary}\n" + "=" * 60)
-    notifier.send_text(f"🏁 <b>Seans bitti</b>\n{summary}")
+    notifier.send_text(f"🏁 <b>ALgpt Türkiye: seans bitti</b>\n{summary}")
 
 
 if __name__ == "__main__":

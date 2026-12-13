@@ -24,17 +24,24 @@ AI_TELLS = re.compile(
     r"\bcomprehensive\b|\bmultifaceted\b|\bendeavou?r\w*|\bharness\w*|\bshowcas\w*|\bunderscor\w*",
     re.I)
 LONG_DASH = re.compile(r"[—–]\s|\s[—–]")
+# Türkçe mektuplarda yapay zekâ / şablon kokan klişeler.
+AI_TELLS_TR = re.compile(
+    r"\btutku\w*|\bdinamik\b|\bsinerji\w*|de[gğ]er katmak|de[gğ]er katabilece\w*|heyecan duy\w*|heyecanl[ıi]y[ıi]m|"
+    r"vizyoner|[çc][öo]z[üu]m odakl[ıi]|sonu[çc] odakl[ıi]|kendimi s[üu]rekli geli[şs]tir\w*|"
+    r"m[üu]kemmel bir aday|ideal aday|benzersiz|e[şs]siz bir f[ıi]rsat|g[üu][çc]l[üu] bir katk[ıi]",
+    re.I)
 
 
 def _sentences(text: str) -> list:
-    parts = re.split(r"(?<=[.!?])\s+(?=[A-Z\"“])", re.sub(r"\s+", " ", text or "").strip())
+    parts = re.split(r"(?<=[.!?])\s+(?=[A-ZÇĞİÖŞÜ\"“])", re.sub(r"\s+", " ", text or "").strip())
     return [p for p in parts if len(p.split()) >= 3]
 
 
 def ai_style_issues(text: str, check_rhythm: bool = True) -> list:
     """Metindeki "yapay zekâ izi" sorunları. check_rhythm=False: kısa metinler (CV maddesi) için ritim atlanır."""
     issues = []
-    for m in sorted({m.group(0).lower() for m in AI_TELLS.finditer(text or "")}):
+    tells = list(AI_TELLS.finditer(text or "")) + list(AI_TELLS_TR.finditer(text or ""))
+    for m in sorted({m.group(0).lower() for m in tells}):
         issues.append(f"kalıp ifade: {m!r}")
     if LONG_DASH.search(text or ""):
         issues.append("uzun tire (—) var")
