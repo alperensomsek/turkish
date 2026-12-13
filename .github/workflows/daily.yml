@@ -5,7 +5,10 @@ name: ALgpt Turkiye Daily Jobs
 on:
   workflow_dispatch:
   schedule:
+    # GitHub'da tek çalışma en fazla 6 saat sürebilir. Bu yüzden günde iki çalışma × 5 saat tarama = ~10 saat.
+    # İkincisi birincinin kaldığı yerden devam eder (aynı anda çalışmazlar: concurrency grubu).
     - cron: '17 5 * * *'    # 05:17 UTC (08:17 Türkiye). Tam saat başları GitHub'da gecikir, bu yüzden :17
+    - cron: '47 11 * * *'   # 11:47 UTC (14:47 Türkiye)
 
 permissions:
   contents: write           # state.json.enc'i repoya geri yazmak için
@@ -17,7 +20,7 @@ concurrency:
 jobs:
   run-bot:
     runs-on: ubuntu-latest
-    timeout-minutes: 330    # GitHub tek iş sınırı 360 dk
+    timeout-minutes: 355    # GitHub tek iş sınırı 360 dk
     steps:
       - uses: actions/checkout@v4
 
@@ -63,9 +66,9 @@ jobs:
           CANDIDATE_LOCATION: ${{ secrets.CANDIDATE_LOCATION }}
           PYTHONUNBUFFERED: '1'
           HF_HUB_DISABLE_SYMLINKS_WARNING: '1'
-        # Chrome görünür modda (Cloudflare için) sanal ekranda çalışır. Tarama 240 dk'da durur,
+        # Chrome görünür modda (Cloudflare için) sanal ekranda çalışır. Tarama 300 dk'da durur,
         # kaldığı link şifreli hafızaya yazılır; ardından bulunan tüm ilanlar mektuplarıyla gönderilir.
-        run: xvfb-run -a --server-args="-screen 0 1366x900x24" python main.py --max-minutes 240
+        run: xvfb-run -a --server-args="-screen 0 1366x900x24" python main.py --max-minutes 300
 
       - name: Commit memory (state.json.enc)
         if: always()

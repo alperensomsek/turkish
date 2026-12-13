@@ -19,7 +19,7 @@ TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID")
 # ==========================================
 # ⚙️ ELEME & PUANLAMA
 # ==========================================
-MIN_MATCH_SCORE = int(os.getenv("MIN_MATCH_SCORE", "70"))  # Telegram'a gitmesi için gereken puan (0-100)
+MIN_MATCH_SCORE = int(os.getenv("MIN_MATCH_SCORE", "65"))  # Telegram'a gitmesi için gereken puan (0-100)
 MAX_YEARS_EXPERIENCE = 5       # İlan bundan fazla yıl tecrübe istiyorsa elenir
 DAILY_SEND_LIMIT = int(os.getenv("DAILY_SEND_LIMIT", "0"))  # 0 = sınırsız: barajı geçen HER ilan gönderilir
 PENDING_TTL_DAYS = 7           # Limit yüzünden gönderilemeyen ilanlar kaç gün kuyrukta bekler

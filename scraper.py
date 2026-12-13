@@ -256,7 +256,7 @@ def _read_detail(page, url: str, fallback_title: str) -> dict | None:
         page.goto(f"https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/{li_id}", timeout=30000,
                   wait_until="domcontentloaded")
     else:
-        page.goto(url, timeout=30000, wait_until="domcontentloaded")
+        safe_goto(page, url, timeout=30000)
     time.sleep(0.8)
     if not _wait_challenge(page):
         raise BlockedPage(url)
@@ -401,6 +401,12 @@ CARD_SELECTORS = {
     "glassdoor.com": "a[href*='jobListing.htm'], a[data-test='job-title'], a[href*='/job-listing/']",
     "techcareer.net": "a[href*='/jobs/detail/']",
     "yenibiris.com": "a[href*='/is-ilani/']",
+    # 14.12.2026'da eklenen genç yetenek / ilan siteleri (Alperen'in listesi)
+    "toptalent.co": "a[href]",
+    "youthall.com": "a[href*='youthall.com/tr/'], a[href^='/tr/']",
+    "anbeankampus.co": "a[href]",
+    "coderspace.io": "a[href*='/etkinlikler/']",
+    "abprojeyonetimi.com": "article a[href], h2 a[href], h3 a[href]",
 }
 # Linki olmayan, ilanı kartta gösteren siteler: kart metninden iş kaydı üretilir.
 CARD_MODE = {}
@@ -409,9 +415,15 @@ DETAIL_URL_RE = {
     "linkedin.com": r"/jobs/view/", "glassdoor.com": r"jobListing\.htm|/job-listing/",
     "indeed.com": r"/rc/clk|/viewjob|/pagead/clk", "techcareer.net": r"/jobs/detail/.+-\d{5,}",
     "yenibiris.com": r"/is-ilani/.",
+    "toptalent.co": r"toptalent\.co/[a-z0-9-]+-\d{5,}/?$",
+    "youthall.com": r"youthall\.com/tr/(?!is-ilanlari|etkinlik|rehber|sirketler|okullar|maaslar|ayricalik|araclar|youth-awards)[^/]+/[^/]+_\d+/?$",
+    "anbeankampus.co": r"anbeankampus\.co/(?!ilanlar|blog|etkinlikler|kategori|etiket|hakkimizda|iletisim)[a-z0-9-]+/[a-z0-9-]+/?$",
+    "coderspace.io": r"coderspace\.io/etkinlikler/[^/?#]+/?$",
+    "abprojeyonetimi.com": r"abprojeyonetimi\.com/(?!kategori|etiket|page|author|iletisim|hakkimizda)[a-z0-9-]{12,}/?$",
 }
 # Ağır SPA siteleri: kartların yüklenmesini daha uzun bekle.
-SLOW_SITES = ("glassdoor", "techcareer", "yenibiris")
+SLOW_SITES = ("glassdoor", "techcareer", "yenibiris", "toptalent", "youthall", "anbeankampus", "coderspace",
+              "abprojeyonetimi")
 # Sayfalama yöntemi (13.12.2026'da canlı test edildi):
 #   ("param", anahtar, 2.sayfa değeri, adım) | ("click", buton seçici) | ("linkedin",) | ("none",)
 PAGINATION = {
@@ -420,6 +432,9 @@ PAGINATION = {
     "techcareer.net": ("param", "jobs[page]", 2, 1),
     "yenibiris.com": ("param", "page", 2, 1),
     "indeed.com": ("none",),        # 2. sayfa giriş istiyor (secure.indeed.com/auth)
+    "youthall.com": ("param", "page", 2, 1),
+    "abprojeyonetimi.com": ("none",),
+    "coderspace.io": ("none",),
 }
 NEXT_BUTTONS = ["a[rel='next']", "a[data-testid='pagination-page-next']", "[data-test='pagination-next']",
                 "a[aria-label*='next page' i]", "button[aria-label*='next page' i]", "button:has-text('Load more')",
@@ -476,6 +491,22 @@ LISTING_HREF_RE = re.compile(r"advert-list|jobad/list|acik-pozisyon|is-ilan|ilan
                              r"boards\.greenhouse\.io/[^/]+/?$|apply\.workable\.com/[^/]+/?$|myworkdayjobs\.com/", re.I)
 
 
+# Kariyer.net'te yalnızca şirkete ait ilan listesi (firma profili, -is-ilanlari-c123, fpi=/ckw= filtresi) izlenir.
+KARIYER_COMPANY_LIST_RE = re.compile(r"firma-profil|-is-ilanlari-c\d+|[?&](fpi|ckw|cid)=", re.I)
+
+
+def safe_goto(page, url: str, timeout: int = 40000):
+    """page.goto; sayfa kendi kendine yönlenince ("interrupted by another navigation") hata yerine yeni sayfayı bekler."""
+    try:
+        page.goto(url, timeout=timeout, wait_until="domcontentloaded")
+    except Exception as e:
+        if "interrupted by another navigation" not in str(e) and "ERR_ABORTED" not in str(e):
+            raise
+        page.wait_for_load_state("domcontentloaded", timeout=timeout)
+        if page.url in ("", "about:blank"):
+            raise
+
+
 def generic_job_link(url: str) -> bool:
     """Şirket kariyer sayfasındaki bir link ilan detayına mı gidiyor?"""
     if TR_JOB_URL_RE.search(url):
@@ -492,6 +523,8 @@ def find_listing_link(anchors: list, current: str) -> str:
             continue
         if re.search(r"linkedin|facebook|instagram|twitter|youtube|login|giris|uye-ol|apex/f\?p=\d+:login", href, re.I):
             continue
+        if "kariyer.net" in href and not KARIYER_COMPANY_LIST_RE.search(href):
+            continue  # Kariyer.net'in genel ilan listesi: o şirketin değil, herkesin ilanları
         score = 2 * bool(LISTING_HREF_RE.search(href)) + 2 * bool(LISTING_TEXT_RE.search(text or ""))
         if score and urlsplit(href).netloc == host:
             score += 1
@@ -583,6 +616,23 @@ def build_search_links() -> dict:
         f"https://www.linkedin.com/jobs/search/?geoId={LINKEDIN_TURKEY}&f_E=2%2C3&f_TPR=r86400&sortBy=DD",
         f"https://www.linkedin.com/jobs/search/?geoId={LINKEDIN_TURKEY}&f_TPR=r86400&f_WT=2&sortBy=DD",  # remote
     ]
+    # Alperen'in eklediği siteler (14.12.2026). Şehir/kıdem/staj filtresi ilan bazında yine uygulanır.
+    out["boards"] = [
+        "https://toptalent.co/is-ilanlari",
+        *[f"https://toptalent.co/is-ilanlari/{c}-is-ilanlari" for c in
+          ("istanbul-avrupa", "istanbul-anadolu", "ankara", "bursa", "kocaeli", "yeni-mezun", "uzman")],
+        "https://www.youthall.com/tr/is-ilanlari/?order=1",
+        "https://anbeankampus.co/ilanlar/",
+        "https://anbeankampus.co/ilanlar/mt-programi/",
+        "https://coderspace.io/etkinlikler",
+        "https://www.abprojeyonetimi.com/kategori/is-ilanlari/",
+        "https://www.techcareer.net/jobs",
+        # LinkedIn: "türkiye" araması, maaş filtresiyle (misafir API'si filtreyi taşır)
+        "https://www.linkedin.com/jobs/search/?keywords=t%C3%BCrkiye&f_SAL=f_SA_id_225001%3A272001%24f_SA_id_227001"
+        "%3A276001%2C277001%2C278001%24f_SA_id_226001%3A272015&sortBy=DD",
+        "https://www.linkedin.com/jobs/search/?keywords=t%C3%BCrkiye&geoId=101950005&f_SAL=f_SA_id_225001%3A1621001"
+        "%2C296001%2C272001%24f_SA_id_227001%3A276001%2C277001%2C278001%24f_SA_id_226001%3A272015&sortBy=DD",
+    ]
     return out
 
 
@@ -632,7 +682,7 @@ class JobScraper:
 
     # ------------------------------------------------------------------
     def _goto_search(self, page, url: str, page_url: str) -> bool:
-        page.goto(url, timeout=40000, wait_until="domcontentloaded")
+        safe_goto(page, url)
         time.sleep(1.0)
         if not _wait_challenge(page):
             return False
@@ -799,7 +849,7 @@ class JobScraper:
         ctx = {"sel": sel or "a[href]", "must": _lookup(DETAIL_URL_RE, page_url) if sel else None,
                "generic": not sel, "page_key": canonical_url(page_url), "local": set(), "out": [], "st": st}
         new_keys, new_unseen = self._scroll_grab(page, ctx)
-        if not new_keys and sel:  # site yapısı değişmiş olabilir: genel ilan-linki algılayıcısıyla bir kez dene
+        if not new_keys and sel and page_url in COMPANY_BY_URL:  # site yapısı değişmiş olabilir: genel algılayıcıyla dene
             ctx.update(sel="a[href]", must=None, generic=True)
             new_keys, new_unseen = self._grab(page, ctx)
         visited = {canonical_url(page.url)}

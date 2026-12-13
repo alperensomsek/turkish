@@ -103,7 +103,7 @@ def test_relevant_postings_score_high(a):
     bad_tr = {"title": "Satış Temsilcisi", "location": "İstanbul", "company": "Akbank",
               "description": TR + "Sahada müşteri ziyaretleri, satış hedefleri, B sınıfı ehliyet."}
     assert a.evaluate_job(ok_tr)["match_score"] >= 70
-    assert a.evaluate_job(bad_tr)["match_score"] < 70
+    assert a.evaluate_job(bad_tr)["match_score"] < 65
 
 
 # --- Kaynaklar ----------------------------------------------------------------
@@ -111,7 +111,7 @@ def test_sources():
     from company_sites import BIG_COMPANY_NAMES, COMPANY_CAREER_SITES
     from scraper import ALL_JOB_LINKS
     assert len(COMPANY_CAREER_SITES) >= 500 and len(BIG_COMPANY_NAMES) >= 700
-    links = [u for k, v in ALL_JOB_LINKS.items() if k != "companies" for u in v]
+    links = [u for k, v in ALL_JOB_LINKS.items() if k not in ("companies", "boards") for u in v]
     assert any("kariyer.net/is-ilanlari?ct=34,82,6,16,41,10,26,43" in u for u in links)
     assert all("102105699" in u for u in links if "linkedin.com" in u)               # LinkedIn: Türkiye
     assert not any(re.search(r"warsaw|warszawa|pracuj|poland", u, re.I) for u in links)
@@ -195,3 +195,31 @@ def test_turkish_posting_gets_turkish_letter(a):
     assert ai_style_issues(text) == [], text
     for fact in ["5-10 dakikadan 10-15 saniyeye", "1.000'den fazla", "%90"]:   # rakamlar CV ile aynı
         assert any(fact in e for e in __import__("profile_data").EVIDENCE_FIRST_TR)
+
+
+# --- Merdiven altı filtresi (14.12.2026): listede olmayan büyük şirketler artık elenmez ---------------
+@pytest.mark.parametrize("company,rejected", [
+    ("AXA Türkiye", False), ("Alstom", False), ("Eaton", False), ("IQVIA", False), ("MUFG", False),
+    ("iGA Istanbul Airport", False), ("Akbank T.A.Ş.", False),
+    ("Gizli Şirket", True), ("Confidential", True), ("Unknown", False), ("", False), ("OSTİM OSB İstihdam Ofisi", True),
+    ("Maya Okulları", True), ("ABC Tekstil Ltd. Şti.", True), ("Mert Teşvik Danışmanlık", True), ("Jobgether", True),
+])
+def test_small_company_reason(company, rejected):
+    from big_companies import small_company_reason
+    assert bool(small_company_reason(company)) == rejected
+
+
+def test_kariyer_generic_listing_not_followed():
+    from scraper import find_listing_link
+    anchors = [("https://www.kariyer.net/is-ilanlari", "Tüm iş ilanları")]
+    assert find_listing_link(anchors, "https://www.firma.com.tr/kariyer") == ""
+    anchors = [("https://www.kariyer.net/firma-profil/sodexo-10807-877", "Açık pozisyonlar")]
+    assert find_listing_link(anchors, "https://www.firma.com.tr/kariyer").endswith("877")
+
+
+def test_new_boards():
+    from scraper import ALL_JOB_LINKS
+    boards = " ".join(ALL_JOB_LINKS["boards"])
+    for host in ["toptalent.co", "youthall.com", "anbeankampus.co", "coderspace.io", "abprojeyonetimi.com",
+                 "techcareer.net/jobs", "f_SAL="]:
+        assert host in boards

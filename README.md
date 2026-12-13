@@ -25,6 +25,7 @@ scraper.py (gerçek Chrome + Kariyer.net HTTP)  →  analyzer.py (eleme)  →  m
 |---|---|
 | english, analyst, compliance, risk, data, quality, process, automation, operations, audit, reporting, excel, junior, programmer | İngilizce + Türkçe (analist, uyum, veri, kalite, süreç, otomasyon, operasyon, denetim, iç kontrol, raporlama, uzman yardımcısı, yazılım) |
 | last_24_hours | LinkedIn son 24 saat (giriş/orta seviye ve uzaktan) |
+| boards | Toptalent, Youthall, Anbean Kampüs, Coderspace, AB Proje Yönetimi, Techcareer (tüm ilanlar), LinkedIn "türkiye" + maaş filtresi |
 
 | Site | Ayar |
 |---|---|
@@ -44,9 +45,12 @@ Yeni anahtar kelime eklemek için `SEARCH_FOLDERS` listesine yazman yeterli.
 ## Eleme ([analyzer.py](analyzer.py), [location_filter.py](location_filter.py), [big_companies.py](big_companies.py))
 
 - **Şehir:** yalnızca İstanbul, Kocaeli, Bursa, Ankara, Balıkesir, Eskişehir, Kütahya (ilçeleri dahil: Gebze, Nilüfer, Bandırma, Maslak, Ataşehir...) ya da uzaktan. İzmir, Antalya, Konya gibi diğer şehirler ve yurt dışı elenir. "Ankara, İzmir +2" gibi izinli şehri içeren ilanlar geçer.
-- **Büyük şirket:** iş sitelerinden gelen ilan yalnızca şirketi büyük şirketler listesinde (~890 ad + `config.BIG_COMPANY_EXTRA`) varsa geçer. "Gizli firma" ilanları ve küçük firmalar elenir.
-  - Eşleşme esnek: "KOÇ SİSTEM BİLGİ VE İLETİŞİM HİZMETLERİ A.Ş." Koç olarak tanınır.
-  - "Kale", "Network" gibi gündelik kelime olan markalar yalnızca tam adla eşleşir.
+- **Merdiven altı filtresi:** iş sitelerinden gelen ilanda şirket büyük şirketler listesindeyse (~890 ad + `config.BIG_COMPANY_EXTRA`) kesin geçer. Listede değilse yalnızca küçük olduğuna dair açık bir işaret varsa elenir:
+  - gizli / bilinmeyen firma,
+  - "Ltd. Şti.",
+  - istihdam ofisi, danışmanlık / İK aracı firması, muhasebe,
+  - okul, kurs, klinik, kafe, mağaza.
+  - (İlk sürüm listede olmayan her şirketi eliyordu; AXA, Alstom, Eaton, IQVIA, İGA gibi büyük şirketler de gidiyordu.)
   - Kapatmak için `BIG_COMPANIES_ONLY=false`.
 - **Dil:** İngilizce ya da Türkçe dışında yazılmış ilanlar elenir. İngilizce/Türkçe dışında dil şartı olan ilanlar da elenir (iyi derecede Almanca, fluent German...). "Tercih sebebi" olarak geçenler elenmez.
 - **Kıdem:** Senior / Kıdemli, Manager / Müdür / Yönetici, Lead / Lider / Şef, Director elenir. "Yönetici Adayı" (MT) ve "Yönetici Yardımcısı" geçer.
@@ -56,10 +60,10 @@ Yeni anahtar kelime eklemek için `SEARCH_FOLDERS` listesine yazman yeterli.
 
 ## Puan ([matcher.py](matcher.py))
 - Model: `paraphrase-multilingual-MiniLM-L12-v2` (~220 MB, CPU'da çalışır, internet ya da API gerektirmez).
-- Kalibrasyon: CV'ye benzerlik ilgili ilanlarda 0.61-0.82, ilgisiz ilanlarda (satış, garson, forklift) 0.25-0.40.
+- Kalibrasyon (gerçek ilanlarla): CV'ye benzerlik ilgili ilanlarda 0.40-0.76, ilgisiz ilanlarda (satış, garson, hemşire, forklift) 0.20-0.37.
 - Türkçe rol adları (uyum uzmanı, iç kontrol, veri analisti, süreç geliştirme...) ve Türkçe beceri adları (veri analizi, kök neden analizi, raporlama...) tanınır.
 - İngilizce isteyen ilanlar +6 puan alır; bunlar genelde kurumsal ya da uluslararası şirketler.
-- Gönderim barajı `MIN_MATCH_SCORE` = 70.
+- Gönderim barajı `MIN_MATCH_SCORE` = 65.
 
 ## İlana özel CV ve cover letter
 - **CV:** `alperen-osman-simsek.pdf` düzeninde, İngilizce.
@@ -82,7 +86,7 @@ python -m pytest -q tests
 - **Bu bilgisayarda her gün:** `powershell -ExecutionPolicy Bypass -File install_task.ps1` komutu "ALgpt Turkiye Daily Jobs" görevini kurar. Polonya görevine dokunmaz.
 ## Online kurulum: GitHub Actions (repo: alperensomsek/turkish, public = sınırsız dakika)
 
-Her gün 05:17 UTC'de (08:17 Türkiye) kendiliğinden çalışır; *Actions → ALgpt Turkiye Daily Jobs → Run workflow* ile elle de başlatılır. Polonya botundan tamamen ayrıdır: ayrı Telegram botu, ayrı şifreli hafıza (kendi `STATE_KEY`'i).
+Her gün iki kez kendiliğinden çalışır: 05:17 UTC (08:17 Türkiye) ve 11:47 UTC (14:47 Türkiye). Her biri 5 saat tarar; GitHub tek çalışmayı en fazla 6 saatle sınırlıyor, bu yüzden günde toplam ~10 saat iki parçaya bölündü. İkinci çalışma birincinin kaldığı yerden devam eder. *Actions → ALgpt Turkiye Daily Jobs → Run workflow* ile elle de başlatılır. Polonya botundan tamamen ayrıdır: ayrı Telegram botu, ayrı şifreli hafıza (kendi `STATE_KEY`'i).
 
 | Secret | Değer |
 |---|---|

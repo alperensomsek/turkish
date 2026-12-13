@@ -18,8 +18,9 @@ import profile_data as P
 MODEL_NAME = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 MODEL_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".models")
 QUERY_PREFIX = ""  # bu model önek kullanmaz
-# Kalibrasyon (13.12.2026): ilgili ilanlar 0.61-0.82, ilgisizler (satış, garson, hemşire) 0.25-0.40.
-SEM_LOW, SEM_SPAN = 0.45, 0.30
+# Kalibrasyon (14.12.2026, GitHub çalışmalarındaki gerçek ilanlarla): ilgili ilanlar 0.40-0.76 (uzun şirket
+# tanıtımı benzerliği düşürüyor), ilgisizler (satış, garson, hemşire, mimar, forklift) 0.20-0.37.
+SEM_LOW, SEM_SPAN = 0.35, 0.30
 
 STRONG_ROLES = [
     "compliance", "risk", "aml", "kyc", "fraud", "audit", "internal control", "controls",

@@ -11,8 +11,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import time
+from collections import Counter
 
 from analyzer import JobAnalyzer
 from location_filter import location_reject
@@ -57,6 +59,22 @@ def parse_args():
     return p.parse_args()
 
 
+REASON_GROUPS = [
+    (r"large company|small company|hidden company", "küçük/gizli şirket"), (r"tech stack", "Java/.NET/SAP"),
+    (r"Seniority|Senior", "kıdem"), (r"Requires \d+\+? years", "tecrübe >5 yıl"),
+    (r"foreign language|Foreign language", "yabancı dil şartı"), (r"not in English/Turkish", "ilan dili"),
+    (r"City|remote only", "şehir"), (r"Intern", "staj"), (r"Eligibility", "vatandaşlık"),
+]
+
+
+def reason_group(reason: str) -> str:
+    """Telegram özeti için red sebebini kısa bir gruba indirger."""
+    for pat, name in REASON_GROUPS:
+        if re.search(pat, reason or ""):
+            return name
+    return "diğer"
+
+
 def scan(args, state, analyzer, counts):
     kwargs = {"max_per_page": args.max_per_page} if args.max_per_page else {}
     scraper = JobScraper(state, prefilter=analyzer.title_prefilter, folders=args.folders, sites=args.sites,
@@ -76,6 +94,7 @@ def scan(args, state, analyzer, counts):
                                        **{k: v for k, v in result.items() if k != "job_vec"}}, ensure_ascii=False) + "\n")
             if score == 0:
                 counts["rejected"] += 1
+                counts["reasons"][reason_group(result["reason"])] += 1
             elif score < args.min_score:
                 counts["below"] += 1
             elif state.is_sent(job["title"], job["company"]):
@@ -172,6 +191,7 @@ def main():
     analyzer = JobAnalyzer()
 
     counts = dict.fromkeys(["analyzed", "rejected", "below", "duplicate", "qualified", "sent", "send_failed"], 0)
+    counts["reasons"] = Counter()
     scraper = None
     try:
         if not args.send_only:
@@ -189,7 +209,13 @@ def main():
                + f" | kuyrukta {len(state.pending)} | {minutes:.0f} dk"
                + (" | ⏱️ süre doldu, yarın kaldığı yerden" if scraper and scraper.stopped_early else ""))
     print("\n" + "=" * 60 + f"\n🏁 {summary}\n" + "=" * 60)
-    notifier.send_text(f"🏁 <b>ALgpt Türkiye: seans bitti</b>\n{summary}")
+    top = counts["reasons"].most_common(8)
+    if top:
+        notifier.send_text(f"🏁 <b>ALgpt Türkiye: seans bitti</b>\n{summary}\n"
+                           "Red sebepleri: " + ", ".join(f"{k} {v}" for k, v in top))
+        print("Red sebepleri: " + ", ".join(f"{k} {v}" for k, v in top))
+    else:
+        notifier.send_text(f"🏁 <b>ALgpt Türkiye: seans bitti</b>\n{summary}")
 
 
 if __name__ == "__main__":

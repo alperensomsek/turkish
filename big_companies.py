@@ -50,17 +50,44 @@ AMBIGUOUS = {"kale", "park", "network", "loft", "mado", "zen", "nef", "dap", "su
              "nobel", "bilim", "santa", "world", "atabay", "medipol", "memorial", "liv", "florence", "medicana"}
 
 
+_SECTOR = (r"(ilac|gida|holding|saglik|hastane\w*|enerji|insaat|grup\w*|sigorta|lojistik|makarna|su|sut|et|un|"
+           r"hotels?|otel\w*|bank\w*|yatirim|gyo|cimento)")
+_AMBIG_RE = re.compile(rf"^(?:{'|'.join(map(re.escape, sorted(AMBIGUOUS, key=len, reverse=True)))})(?: {_SECTOR}\b.*)?$")
+_PLAIN = [k for k in KEYS if k not in AMBIGUOUS]
+_PLAIN_RE = re.compile(rf"(?<![a-z0-9])(?:{'|'.join(map(re.escape, _PLAIN))})(?![a-z0-9])")
+
+
 def is_big_company(company: str) -> bool:
     c = fold(company)
     if c in UNKNOWN or not c:
         return False
-    for k in KEYS:
-        if k in AMBIGUOUS:
-            # tek kelimelik genel ad: şirket adı tam bu olmalı ya da sektör sözcüğüyle devam etmeli
-            if c == k or re.match(rf"{re.escape(k)} (ilac|gida|holding|saglik|hastane\w*|enerji|insaat|grup\w*|"
-                                  rf"sigorta|lojistik|makarna|su|sut|et|un|hotels?|otel\w*|bank\w*|yatirim|gyo|cimento)\b", c):
-                return True
-            continue
-        if re.search(rf"(?<![a-z0-9]){re.escape(k)}(?![a-z0-9])", c):
-            return True
-    return False
+    # tek kelimelik genel ad: şirket adı tam bu olmalı ya da sektör sözcüğüyle devam etmeli
+    return bool(_AMBIG_RE.match(c) or _PLAIN_RE.search(c))
+
+
+# --- Merdiven altı filtresi -----------------------------------------------------------------------
+# İlk sürüm yalnızca listedeki ~890 şirketi kabul ediyordu; AXA, Alstom, Eaton, IQVIA, MUFG, İGA gibi gerçekten büyük
+# şirketleri de eledi (iki çalışmada 1426 ilan). Artık liste "kesin büyük" demek; listede olmayan şirket ancak
+# küçük/belirsiz olduğuna dair açık bir işaret varsa elenir.
+SMALL_SIGNS = re.compile(
+    r"\b(ltd|limited|sahis|şahıs)\b|istihdam ofisi|\bosb\b|organize sanayi|koleji?|okullar[ıi]?\b|anaokul|kres|kreş|"
+    r"etut|etüt|dershane|kurs merkezi|ozel ders|özel ders|poliklinik|klinik\b|muayenehane|eczanesi?\b|"
+    r"danismanlik|danışmanlık|muhasebe|mali musavir|mali müşavir|accounting & tax|emlak|gayrimenkul ofisi|"
+    r"kuafor|kuaför|guzellik|güzellik|cafe|kafe|restoran|lokanta|pastane|firin|fırın|market\b|butik|"
+    r"jobgether|crossing hurdles|mindpicked|dataannotation|outlier|mercor|alignerr|braintrust|toptal\b", re.I)
+
+
+def small_company_reason(company: str) -> str:
+    """Boş = geçer. Doluysa elenme sebebi."""
+    c = fold(company)
+    # Firma bilerek gizlenmişse elenir. Ad hiç okunamadıysa ("Unknown": Techcareer, Toptalent gibi siteler adı
+    # sayfada standart biçimde vermiyor) elemek yerine geçirilir; şehir/kıdem/puan filtreleri yine uygulanır.
+    if re.search(r"\bgizli\b|confidential", c):
+        return "hidden company"
+    if c in UNKNOWN or not c:
+        return ""
+    if is_big_company(company):
+        return ""
+    if SMALL_SIGNS.search(company or "") or SMALL_SIGNS.search(c):
+        return f"small company ({company[:40]})"
+    return ""

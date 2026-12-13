@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import re
 
-from big_companies import is_big_company
+from big_companies import small_company_reason
 from config import BIG_COMPANIES_ONLY, BLACK_LIST_COMPANIES, MAX_YEARS_EXPERIENCE
 from location_filter import location_reject
 from matcher import JobMatcher
@@ -141,8 +141,10 @@ class JobAnalyzer:
         if company and any(b.lower() in company for b in BLACK_LIST_COMPANIES):
             return f"Blacklisted company ({job.get('company')})"
         # İş sitelerindeki küçük/bilinmeyen firmalar ve "gizli firma" ilanları (şirket kariyer sayfaları hariç).
-        if BIG_COMPANIES_ONLY and not job.get("company_site") and not is_big_company(job.get("company") or ""):
-            return f"Not a large company ({job.get('company') or 'unknown'})"
+        if BIG_COMPANIES_ONLY and not job.get("company_site"):
+            small = small_company_reason(job.get("company") or "")
+            if small:
+                return f"Not a large company: {small}"
 
         reason = self.title_prefilter(title)
         if reason:
