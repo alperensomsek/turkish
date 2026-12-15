@@ -22,7 +22,7 @@ huggingface-hub==2.7.0
 idna==3.22
 loguru==0.8.0
 mmh3==5.3.2
-numpy==2.4.6
+numpy==2.5.5
 onnxruntime==1.32.0
 packaging==26.4
 patchright==1.64.4
