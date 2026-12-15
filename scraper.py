@@ -40,14 +40,16 @@ def _sleep():
 
 
 def _clean_text(raw: str, limit: int = 5000) -> str:
-    text = re.sub(r"\n{2,}", "\n", raw or "")
+    # Güvenlik: saldırganın kontrol ettiği sayfa metni regex'ten ÖNCE kısaltılır (dev metinle yavaşlatma).
+    text = re.sub(r"\n{2,}", "\n", (raw or "")[:limit * 4])
     text = re.sub(r"[ \t]{2,}", " ", text)
     return text.strip()[:limit]
 
 
 def _strip_html(raw: str) -> str:
-    text = re.sub(r"<(br|/p|/li|/h\d)[^>]*>", "\n", raw or "", flags=re.I)
-    text = re.sub(r"<[^>]+>", " ", text)
+    raw = (raw or "")[:50000]  # güvenlik: regex'ten önce kısalt
+    text = re.sub(r"<(br|/p|/li|/h\d)[^<>]*>", "\n", raw, flags=re.I)
+    text = re.sub(r"<[^<>]+>", " ", text)
     return _clean_text(html_lib.unescape(text))
 
 
@@ -222,11 +224,11 @@ def _company_from_url(url: str) -> str:
 
 def _title_from_document(page) -> str:
     try:
-        t = page.title() or ""
+        t = (page.title() or "")[:300]  # güvenlik: dev <title> ile regex yavaşlatmasını önle
     except Exception:
         return ""
     t = re.sub(r"^(job|praca|oferta pracy|oferta)\s*:?\s*", "", t, flags=re.I)
-    return re.split(r"\s+[|–—-]\s+", t)[0].strip()
+    return re.split(r"\s[|–—-]\s", t)[0].strip()
 
 
 # LinkedIn gerçek Chrome'a giriş duvarı gösteriyor; giriş istemeyen "guest" uç noktaları kullanılır.
@@ -343,7 +345,7 @@ def _html_text(fragment: str) -> str:
 def http_search_cards(url: str, site: str) -> list:
     """Arama sayfasındaki ilan linkleri + kart metni (konum/şirket kartta yazar)."""
     pattern, _ = HTTP_SITES[site]
-    html = _http_get(url)
+    html = _http_get(url)[:2_000_000]  # güvenlik: dev sayfayla regex yavaşlatmasını önle
     out, seen = [], set()
     for m in re.finditer(r"(?is)<a\b([^>]*)>(.*?)</a>", html):
         href = re.search(pattern, m.group(0))
@@ -507,6 +509,46 @@ def safe_goto(page, url: str, timeout: int = 40000):
             raise
 
 
+# --- Güvenlik: hangi linklere gidilebilir --------------------------------------------------------
+# Bilinen işe alım altyapıları: şirket sayfası bunları iframe ile gömebilir.
+ATS_HOSTS = ("greenhouse.io", "lever.co", "ashbyhq.com", "smartrecruiters.com", "myworkdayjobs.com", "workable.com",
+             "successfactors.com", "successfactors.eu", "sapsf.com", "sapsf.eu", "oraclecloud.com", "taleo.net",
+             "eightfold.ai", "teamtailor.com", "recruitee.com", "personio.de", "personio.com", "breezy.hr",
+             "icims.com", "jobvite.com", "phenompeople.com", "kariyer.net", "linkedin.com", "kockariyerim.com")
+MAX_LINKS_PER_PAGE = 500  # bir arama sayfası (tüm alt sayfalarıyla) en fazla bu kadar link; hafıza şişirmeyi önler
+
+
+def _host(url: str) -> str:
+    try:
+        return (urlsplit(url).hostname or "").lower()
+    except ValueError:
+        return ""
+
+
+def _site_root(host: str) -> str:
+    """Kaba kayıtlı alan adı: kariyer.koc.com.tr → koc.com.tr, jobs.example.com → example.com."""
+    parts = host.split(".")
+    n = 3 if len(parts) >= 3 and parts[-2] in ("com", "co", "org", "net", "gov", "edu", "gen", "biz", "av", "bel") else 2
+    return ".".join(parts[-n:])
+
+
+def unsafe_url(url: str) -> bool:
+    """IP adresi, localhost, iç ağ ya da http(s) dışı adresler: SSRF / iç ağa erişim girişimi sayılır."""
+    if not url.lower().startswith(("http://", "https://")):
+        return True
+    host = _host(url)
+    if not host or host == "localhost" or host.endswith((".localhost", ".local", ".internal")):
+        return True
+    if re.fullmatch(r"[\d.]+|\[?[0-9a-f:]+\]?", host):  # IPv4 / IPv6 literal
+        return True
+    return False
+
+
+def same_site_or_ats(url: str, page_url: str) -> bool:
+    host = _host(url)
+    return _site_root(host) == _site_root(_host(page_url)) or host.endswith(ATS_HOSTS)
+
+
 def generic_job_link(url: str) -> bool:
     """Şirket kariyer sayfasındaki bir link ilan detayına mı gidiyor?"""
     if TR_JOB_URL_RE.search(url):
@@ -519,7 +561,7 @@ def find_listing_link(anchors: list, current: str) -> str:
     host = urlsplit(current).netloc
     best, best_score = "", 0
     for href, text in anchors:
-        if not href or not href.startswith("http") or href.split("#")[0].rstrip("/") == current.split("#")[0].rstrip("/"):
+        if not href or unsafe_url(href) or href.split("#")[0].rstrip("/") == current.split("#")[0].rstrip("/"):
             continue
         if re.search(r"linkedin|facebook|instagram|twitter|youtube|login|giris|uye-ol|apex/f\?p=\d+:login", href, re.I):
             continue
@@ -722,12 +764,18 @@ class JobScraper:
                 base = frame.url or page.url
             except Exception:
                 continue
-            for href, text, card in items:
+            main = frame is page.main_frame
+            for href, text, card in items[:MAX_LINKS_PER_PAGE * 3]:
                 if not href or href.startswith(("javascript:", "mailto:", "tel:", "#")):
                     continue
                 full = urljoin(base, href.replace("&amp;", "&"))  # göreli linkler de (Google: "jobs/results/..")
-                if not full.startswith("http"):
+                if unsafe_url(full):
                     continue
+                # Reklam/üçüncü taraf iframe'lerindeki yabancı linkler sahte ilan (phishing) olabilir.
+                if generic and not main and not same_site_or_ats(full, page.url):
+                    continue
+                if len(ctx["local"]) >= MAX_LINKS_PER_PAGE:
+                    break
                 if any(j in full for j in JUNK_URL_PARTS) or (ctx["must"] and not re.search(ctx["must"], full)):
                     continue
                 if generic and not generic_job_link(full):

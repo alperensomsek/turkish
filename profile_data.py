@@ -20,7 +20,7 @@ EMAIL = os.getenv("CANDIDATE_EMAIL", "")
 PHONE = os.getenv("CANDIDATE_PHONE", "")
 LINKEDIN = os.getenv("CANDIDATE_LINKEDIN", "")
 GITHUB = os.getenv("CANDIDATE_GITHUB", "github.com/alperenosmansimsek")
-# CV başlığındaki adres satırı (ör. "16580, Bursa, Turkiye"); posta kodu public repoda görünmesin diye env'de.
+# CV başlığındaki adres satırı (ör. "00000, Bursa, Turkiye"); posta kodu public repoda görünmesin diye env'de.
 LOCATION = os.getenv("CANDIDATE_LOCATION", "Bursa, Turkiye")
 # Çalışılabilecek şehirler (mektupta ve konum filtresinde): location_filter.py ile aynı.
 WORK_CITIES = "Istanbul, Kocaeli, Bursa, Ankara, Balıkesir, Eskişehir or Kütahya"

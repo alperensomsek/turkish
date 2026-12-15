@@ -18,7 +18,7 @@ from collections import Counter
 
 from analyzer import JobAnalyzer
 from location_filter import location_reject
-from config import (DAILY_SEND_LIMIT, MIN_MATCH_SCORE, PENDING_TTL_DAYS, RUN_TIME_BUDGET_MIN, SEEN_TTL_DAYS,
+from config import (PUBLIC_LOG, DAILY_SEND_LIMIT, MIN_MATCH_SCORE, PENDING_TTL_DAYS, RUN_TIME_BUDGET_MIN, SEEN_TTL_DAYS,
                     SENT_TTL_DAYS, WRITE_COVER_LETTERS, WRITE_TAILORED_CV)
 from notifier import TelegramNotifier
 from scraper import ALL_JOB_LINKS, JobScraper
@@ -84,10 +84,15 @@ def scan(args, state, analyzer, counts):
     try:
         for job in scraper.iter_jobs():
             counts["analyzed"] += 1
-            result = analyzer.evaluate_job(job)
+            try:  # tek bir bozuk/kötü niyetli ilan bütün günün taramasını durdurmasın
+                result = analyzer.evaluate_job(job)
+            except Exception as e:
+                print(f"   ⚠️ İlan analiz edilemedi, atlandı: {type(e).__name__}")
+                continue
             score = result["match_score"]
             flag = "✅" if score >= args.min_score else ("⛔" if score == 0 else "·")
-            print(f"   {flag} %{score:<3} {job['title'][:70]} @ {job['company'][:30]} — {result['reason'][:90]}")
+            if not PUBLIC_LOG:
+                print(f"   {flag} %{score:<3} {job['title'][:70]} @ {job['company'][:30]} — {result['reason'][:90]}")
             if dump:
                 dump.write(json.dumps({**{k: v for k, v in job.items() if k != 'description'},
                                        "desc": job.get("description", "")[:600],
@@ -139,7 +144,7 @@ def send_pending(args, state, analyzer, notifier, counts):
             continue
         city_reason = location_reject(job)  # şehir filtresinden önce kuyruğa girmiş ilanlar
         if city_reason:
-            print(f"   🏙️ Atlandı: {job['title'][:60]} — {city_reason}")
+            print(f"   🏙️ Atlandı: {'(gizli)' if PUBLIC_LOG else job['title'][:60]} — {city_reason}")
             state.pop_pending(key)
             continue
         letter = None
@@ -147,14 +152,14 @@ def send_pending(args, state, analyzer, notifier, counts):
             try:
                 letter = write_letter_pdf(job, result, analyzer.matcher)
             except Exception as e:
-                print(f"   ⚠️ Cover letter yazılamadı ({job['title']}): {e}")
+                print(f"   ⚠️ Cover letter yazılamadı ({'(gizli)' if PUBLIC_LOG else job['title']}): {type(e).__name__}")
         cv, cv_no = None, None
         if not args.no_cv:
             cv_no = state.next_cv_number()
             try:
                 cv = write_cv_pdf(job, cv_no, result.get("matched_skills", []))
             except Exception as e:
-                print(f"   ⚠️ CV yazılamadı ({job['title']}): {e}")
+                print(f"   ⚠️ CV yazılamadı ({'(gizli)' if PUBLIC_LOG else job['title']}): {type(e).__name__}")
                 state.cv_counter -= 1
                 cv_no = None
         if notifier.send_job(job, result, letter, rank=rank, cv_path=cv):

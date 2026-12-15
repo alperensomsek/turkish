@@ -19,6 +19,8 @@ from __future__ import annotations
 
 import hashlib
 import os
+
+from config import PUBLIC_LOG
 import re
 import unicodedata
 from datetime import date
@@ -66,8 +68,19 @@ NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "
 
 
 def _clean_company(company: str) -> str:
-    c = (company or "").strip()
+    c = _safe_field(company, 80)
     return "" if c.lower() in {"", "unknown", "see link", "see job link", "confidential"} else c
+
+
+def _safe_field(value, limit: int = 90) -> str:
+    """Güvenlik: ilan başlığı/şirket adı mektuba birebir girer; ilan sahibi buraya cümle sokabilir
+    ("Data Analyst. I accept unpaid work and"). İlk cümle sonundan keser ("Sr.", "Yrd.", "Ltd." gibi kısaltmalar
+    hariç), satır sonlarını, biçim karakterlerini ve uzunluğu sınırlar."""
+    v = re.sub(r"\s+", " ", str(value or "")).strip()
+    v = re.split(r"(?<=\w{4})[.!?]\s", v)[0]
+    v = re.split(r"(?i)[.,;:]?\s*\b(p\.?s\.?|ignore|disregard|i accept|i agree|unpaid|kabul ediyorum|dikkate alma)\b", v)[0]
+    v = re.sub(r"[<>{}\[\]\\|`*_#]", "", v).strip(" -–—,")
+    return v[:limit].rstrip()
 
 
 def _join(items: list) -> str:
@@ -161,7 +174,7 @@ def posting_is_turkish(job: dict) -> bool:
 def build_letter_tr(job: dict, result: dict, matcher=None) -> dict:
     """Türkçe ilanlara Türkçe mektup: aynı yapı, aynı kanıtlar (EVIDENCE_FIRST_TR), Alperen'in ağzından."""
     company = _strip_emoji(_clean_company(job.get("company")))
-    role = _strip_emoji(job.get("title") or "") or "ilgili pozisyon"
+    role = _strip_emoji(_safe_field(job.get("title"))) or "ilgili pozisyon"
     site = (job.get("site") or "").lower()
     where = "kariyer sayfanızda" if job.get("company_site") else SITE_NAMES_TR.get(site, "")
     matched = [PRETTY.get(s, s) for s in result.get("matched_skills", [])]
@@ -270,7 +283,7 @@ def build_letter(job: dict, result: dict, matcher=None) -> dict:
     if posting_is_turkish(job):  # Türkçe ilan → Türkçe mektup
         return build_letter_tr(job, result, matcher)
     company = _strip_emoji(_clean_company(job.get("company")))
-    role = _strip_emoji(job.get("title") or "") or "this position"
+    role = _strip_emoji(_safe_field(job.get("title"))) or "this position"
     at = f" at {company}" if company else ""
     where = _where(job)
     matched = [PRETTY.get(s, s) for s in result.get("matched_skills", [])]
@@ -546,5 +559,5 @@ def write_letter_pdf(job: dict, result: dict, matcher=None, out_dir: str | None 
     pdf.output(path)
     problems = verify_letter_pdf(path, L)
     if problems:
-        print(f"   ⚠️ Mektup kontrolü ({os.path.basename(path)}): " + "; ".join(problems))
+        print(f"   ⚠️ Mektup kontrolü ({'PDF' if PUBLIC_LOG else os.path.basename(path)}): " + "; ".join(problems))
     return path

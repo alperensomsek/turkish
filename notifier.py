@@ -49,7 +49,9 @@ class TelegramNotifier:
                 print(f"   ⚠️ Telegram hatası ({res.status_code}): {res.text[:200]}")
                 return False
             except requests.RequestException as e:
-                print(f"   ⚠️ Telegram bağlantı hatası ({attempt}/{attempts}): {e}")
+                # Hata metni istek URL'sini (içinde bot token'ı) içerebilir: token asla loga yazılmaz.
+                print(f"   ⚠️ Telegram bağlantı hatası ({attempt}/{attempts}): "
+                      f"{str(e).replace(TELEGRAM_BOT_TOKEN, '***') if TELEGRAM_BOT_TOKEN else type(e).__name__}")
                 time.sleep(3 * attempt)
         return False
 
@@ -76,8 +78,12 @@ class TelegramNotifier:
                f"✅ {esc(matched)}\n❌ Eksik: {esc(missing)}{note}\n"
                f"🌐 {esc(job.get('site', '').capitalize())}\n🔗 {esc(job.get('url'))}")
         if len(cap) > CAPTION_LIMIT:  # önce eksik/eşleşen listeleri kısalt, link asla kesilmesin
-            cap = (f"{head}📌 <b>{esc(job.get('title'), 'Role')[:120]}</b>\n🏢 {esc(job.get('company'))[:60]}\n"
-                   f"📊 <b>%{result.get('match_score', 0)}</b>\n🔗 {esc(job.get('url'))}")[:CAPTION_LIMIT]
+            # Güvenlik: önce ham metni kısalt, SONRA kaçışla (kaçışlı HTML'i kesmek "&am" gibi bozuk etiket bırakır).
+            url = str(job.get("url") or "")
+            url = url if len(url) <= 700 else url[:700]
+            cap = (f"{head}📌 <b>{esc(str(job.get('title') or 'Role')[:120])}</b>\n"
+                   f"🏢 {esc(str(job.get('company') or '')[:60])}\n"
+                   f"📊 <b>%{result.get('match_score', 0)}</b>\n🔗 {esc(url)}")
         return cap
 
     def send_job(self, job: dict, result: dict, letter_path: str | None = None, rank: int | None = None,

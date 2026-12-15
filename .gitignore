@@ -8,3 +8,10 @@ output/
 logs/
 state.json
 sent_messages.txt
+
+# güvenlik: kişisel çıktılar asla repoya girmesin
+*.log
+*.pdf
+*.zip
+.venv/
+venv/

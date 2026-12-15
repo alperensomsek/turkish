@@ -1,0 +1,13 @@
+# Güvenlik: kilitli paket ve action sürümlerinde açık çıkınca/yeni sürüm gelince PR açar.
+# PR'lar otomatik birleşmez; değişikliği gözden geçirip sen birleştirirsin.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly

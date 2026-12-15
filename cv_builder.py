@@ -14,6 +14,8 @@ Kurallar:
 from __future__ import annotations
 
 import os
+
+from config import PUBLIC_LOG
 import re
 import unicodedata
 from datetime import date
@@ -588,5 +590,5 @@ def write_cv_pdf(job: dict, number: int, matched_skills: list | None = None, out
     pdf_problems = verify_cv_pdf(path, cv) + [f"yapay zekâ izi: {i}" for i in
                                              ai_style_issues(cv_prose(cv), check_rhythm=False)]
     if pdf_problems:
-        print(f"   ⚠️ CV PDF kontrolü ({os.path.basename(path)}): " + "; ".join(pdf_problems))
+        print(f"   ⚠️ CV PDF kontrolü ({'PDF' if PUBLIC_LOG else os.path.basename(path)}): " + "; ".join(pdf_problems))
     return path
