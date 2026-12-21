@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 import time
@@ -178,6 +179,13 @@ def send_pending(args, state, analyzer, notifier, counts):
 def main():
     args = parse_args()
     started = time.monotonic()
+    if os.getenv("MORNING_CAP") == "1":  # GitHub geç başlatsa da ilanlar sabah gelsin
+        from schedule_window import budget, now_local
+        capped = budget(args.max_minutes)
+        if capped < args.max_minutes:
+            print(f"🌅 Sabah teslimi: tarama {args.max_minutes:.0f} → {capped:.0f} dk "
+                  f"(yerel saat {now_local():%H:%M}); kalan linkler sonraki çalışmada.")
+        args.max_minutes = capped
     print("=" * 60)
     print(f"🤖 ALgpt | bütçe {args.max_minutes:.0f} dk | baraj %{args.min_score} | limit {args.limit or 'yok'}"
           + (" | DRY-RUN" if args.dry_run else ""))

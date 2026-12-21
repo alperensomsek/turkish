@@ -1033,6 +1033,9 @@ class JobScraper:
             print(f"⚠️ Sistem Chrome'u açılamadı ({str(e).splitlines()[0][:80]}); yerleşik Chromium deneniyor.")
             return p.chromium.launch_persistent_context(BROWSER_PROFILE_DIR, **kwargs)
 
+    # Chrome saatlerce açık kalınca bellek şişip GitHub makinesi düşüyordu (21.12.2026): her N linkte yeniden aç.
+    RECYCLE_EVERY = int(os.getenv("BROWSER_RECYCLE_EVERY", "20"))
+
     def iter_jobs(self):
         n = len(self.plan)
         start = self.state.cursor % n if (self.use_cursor and n) else 0
@@ -1056,6 +1059,13 @@ class JobScraper:
                         current_folder = folder
                         print(f"\n📁 KLASÖR: [{folder.upper()}]")
                     yield from self._scrape_search_page(page, url, folder)
+                    if self.RECYCLE_EVERY and (i + 1) % self.RECYCLE_EVERY == 0 and i + 1 < n:
+                        try:
+                            ctx.close()
+                        except Exception:
+                            pass
+                        ctx = self._launch(p)
+                        page = ctx.pages[0] if ctx.pages else ctx.new_page()
                 if self.use_cursor:
                     self.state.cursor = 0  # tam tur bitti: yarın baştan (Turkish) başla
             finally:

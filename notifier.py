@@ -30,6 +30,9 @@ class TelegramNotifier:
 
     def _post(self, method: str, data: dict, files: dict | None = None, attempts: int = 5) -> bool:
         """429'da Telegram'ın söylediği süre kadar bekler, 5xx/bağlantı hatasında tekrar dener."""
+        from schedule_window import quiet_now
+        if quiet_now():  # gece gelen mesajlar telefonu çaldırmasın
+            data = {**data, "disable_notification": "true"}
         for attempt in range(1, attempts + 1):
             try:
                 if files:

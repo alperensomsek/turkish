@@ -12,10 +12,21 @@ name: ALgpt Turkiye Daily Jobs
 on:
   workflow_dispatch:
   schedule:
-    # GitHub'da tek çalışma en fazla 6 saat sürebilir. Bu yüzden günde iki çalışma × 5 saat tarama = ~10 saat.
-    # İkincisi birincinin kaldığı yerden devam eder (aynı anda çalışmazlar: concurrency grubu).
-    - cron: '17 5 * * *'    # 05:17 UTC (08:17 Türkiye). Tam saat başları GitHub'da gecikir, bu yüzden :17
-    - cron: '47 11 * * *'   # 11:47 UTC (14:47 Türkiye)
+    # GitHub zamanlayıcısı işleri saatlerce geciktirebiliyor; her pencere için yedek denemeler var.
+    # Gece penceresi (Türkiye 15:00-03:00) ve sabah penceresi (03:00-15:00): her birinde bir kez çalışır.
+    - cron: '17 19 * * *'   # 22:17 Türkiye: gece taraması (mesajlar sessiz gelir)
+    - cron: '47 20 * * *'   # yedek
+    - cron: '17 0 * * *'    # 03:17 Türkiye: sabah taraması, 08:45'e kadar gönderir
+    - cron: '47 1 * * *'    # yedek
+    - cron: '17 3 * * *'    # yedek
+
+env:
+  BOT_TZ: Europe/Istanbul
+  BOT_UTC_OFFSET: '3'
+  SEND_BY: '08:45'
+  QUIET_HOURS: '23-7'
+  SLOT_START_HOUR: '3'    # iki pencere: 03:00-15:00 (sabah) ve 15:00-03:00 (gece)
+  SLOTS_PER_DAY: '2'
 
 permissions: {}             # varsayılan: hiçbir yetki yok; her iş kendine gerekeni ister
 
@@ -24,7 +35,42 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Aynı pencerede ikinci kez çalışmayı engeller (yedek cron'lar için). Secret görmez, yazamaz.
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      run: ${{ steps.g.outputs.run }}
+      slot: ${{ steps.g.outputs.slot }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          sparse-checkout: schedule_window.py
+          sparse-checkout-cone-mode: false
+      - id: g
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          if [ "$EVENT" != "schedule" ]; then
+            echo "slot=manual-$RUN_ID" >> "$GITHUB_OUTPUT"; echo "run=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          SLOT=$(python3 schedule_window.py slot)
+          echo "slot=$SLOT" >> "$GITHUB_OUTPUT"
+          if gh api "repos/$REPO/commits?per_page=40" --jq '.[].commit.message' | grep -qF "[slot $SLOT]"; then
+            echo "Bu pencere ($SLOT) zaten çalıştı; atlanıyor."; echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Pencere $SLOT: çalışıyor."; echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
   run-bot:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 345    # GitHub tek iş sınırı 360 dk
     permissions:
@@ -75,6 +121,7 @@ jobs:
           CANDIDATE_LINKEDIN: ${{ secrets.CANDIDATE_LINKEDIN }}
           CANDIDATE_LOCATION: ${{ secrets.CANDIDATE_LOCATION }}
           PYTHONUNBUFFERED: '1'
+          MORNING_CAP: '1'
           HF_HUB_DISABLE_SYMLINKS_WARNING: '1'
         # Chrome görünür modda (Cloudflare için) sanal ekranda çalışır. Tarama 300 dk'da durur,
         # kaldığı link şifreli hafızaya yazılır; ardından bulunan tüm ilanlar mektuplarıyla gönderilir.
@@ -91,22 +138,11 @@ jobs:
           retention-days: 1
           if-no-files-found: ignore
 
-      # Bir şey ters giderse sessizce durmasın: Telegram'a haber ver.
-      - name: Notify failure
-        if: failure()
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
-            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
-            --data-urlencode "text=⚠️ ALgpt Türkiye günlük çalışması hata verdi: ${RUN_URL}" > /dev/null || true
 
   # Repoya yazan tek iş: bot kodu ve üçüncü taraf paket çalıştırmaz, secret görmez.
   commit-state:
-    needs: run-bot
-    if: always()
+    needs: [gate, run-bot]
+    if: always() && needs.gate.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -121,6 +157,8 @@ jobs:
           path: incoming
 
       - name: Commit memory (state.json.enc)
+        env:
+          SLOT: ${{ needs.gate.outputs.slot }}
         run: |
           if [ ! -f incoming/state.json.enc ]; then echo "Yeni hafıza yok."; exit 0; fi
           # Yalnızca Fernet ile şifreli dosya kabul edilir (düz metin hafıza asla commit edilmez).
@@ -134,6 +172,23 @@ jobs:
           if git diff --staged --quiet; then
             echo "Hafızada değişiklik yok."
           else
-            git commit -m "chore: update job memory [skip ci]"
+            git commit -m "chore: update job memory [slot $SLOT] [skip ci]"
             git push origin HEAD:main
           fi
+
+  # Makine çökerse ("runner lost communication") botun kendi adımları çalışmaz; haberi bu iş verir.
+  notify-failure:
+    needs: run-bot
+    if: always() && (needs.run-bot.result == 'failure' || needs.run-bot.result == 'cancelled')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+            --data-urlencode "text=⚠️ ALgpt Türkiye çalışması yarıda kaldı: ${RUN_URL} (yedek saat varsa tekrar denenecek)" > /dev/null || true
