@@ -31,7 +31,7 @@ protobuf==7.37.0
 py-rust-stemmers==0.1.8
 pycparser==3.12
 pyee==13.0.1
-pypdf==7.4.0
+pypdf==7.4.1
 python-dotenv==1.2.4
 pyyaml==6.0.5
 requests==2.34.2
