@@ -27,7 +27,7 @@ onnxruntime==1.32.0
 packaging==26.4
 patchright==1.64.4
 pillow==13.0.0
-protobuf==7.37.0
+protobuf==7.37.1
 py-rust-stemmers==0.1.8
 pycparser==3.12
 pyee==13.0.1
