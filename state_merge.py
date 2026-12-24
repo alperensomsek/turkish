@@ -58,7 +58,7 @@ def merge(current: dict, history: list[dict]) -> tuple[dict, int, int]:
     return current, added_sent, added_seen
 
 
-def main(n: int = 30) -> int:
+def main(n: int = 300) -> int:
     if not os.environ.get("STATE_KEY", "").strip() or not os.path.exists(ENC):
         print("Hafıza birleştirme: şifreli hafıza yok, atlandı.")
         return 0
@@ -86,6 +86,6 @@ def main(n: int = 30) -> int:
 
 if __name__ == "__main__":
     try:
-        sys.exit(main(int(sys.argv[1]) if len(sys.argv) > 1 else 30))
+        sys.exit(main(int(sys.argv[1]) if len(sys.argv) > 1 else 300))
     except Exception as e:  # birleştirme yapılamasa da bot normal hafızasıyla çalışsın
         print(f"::warning::Hafıza birleştirme atlandı ({type(e).__name__}).")

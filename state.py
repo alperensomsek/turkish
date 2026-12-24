@@ -24,6 +24,8 @@ import tempfile
 from datetime import date, timedelta
 from urllib.parse import parse_qs, urlsplit
 
+import cross_dedup
+
 try:
     from dotenv import load_dotenv
 
@@ -217,6 +219,8 @@ class JobState:
 
     # ---- sent ------------------------------------------------------------
     def is_sent(self, title: str, company: str) -> bool:
+        if cross_dedup.sent_by_other_bot(title, company):  # Polonya/Türkiye/Remote botundan biri göndermiş
+            return True
         fp = fingerprint(title, company)
         if fp in self.sent:
             return True
@@ -267,6 +271,10 @@ class JobState:
         return self.cv_counter
 
     def save(self):
+        try:  # diğer botlar okusun diye gönderilenlerin imzalı özeti (ilan adı içermez)
+            cross_dedup.write_hashes(self.sent)
+        except Exception as e:
+            print(f"⚠️ sent_hashes.txt yazılamadı ({type(e).__name__})")
         data = {"version": 3, "cursor": self.cursor, "cv_counter": self.cv_counter, "seen": self.seen, "sent": self.sent, "pending": self.pending}
         raw = json.dumps(data, ensure_ascii=False, indent=0, sort_keys=True).encode("utf-8")
         target = self.path
