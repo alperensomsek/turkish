@@ -85,4 +85,7 @@ def main(n: int = 30) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(int(sys.argv[1]) if len(sys.argv) > 1 else 30))
+    try:
+        sys.exit(main(int(sys.argv[1]) if len(sys.argv) > 1 else 30))
+    except Exception as e:  # birleştirme yapılamasa da bot normal hafızasıyla çalışsın
+        print(f"::warning::Hafıza birleştirme atlandı ({type(e).__name__}).")
