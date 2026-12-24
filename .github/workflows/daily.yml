@@ -79,6 +79,10 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false   # token .git/config'e yazılmasın: bot kodu/paketleri onu okuyup push edemez
+          # Zamanlanmış iş saatlerce kuyrukta bekleyebiliyor; tetiklendiği andaki eski commit yerine
+          # en güncel hafızayla başla (yoksa önceki çalışmanın gönderdiği ilanlar tekrar gelir).
+          ref: main
+          fetch-depth: 40   # state_merge.py hafızanın son sürümlerini okur
 
       - name: Check secrets
         env:
@@ -102,6 +106,12 @@ jobs:
           pip install -r requirements-ci.txt
           sudo apt-get install -y -qq xvfb fonts-dejavu-core fonts-liberation > /dev/null  # Liberation Sans = Arial ölçüleri (CV)
           command -v google-chrome || python -m patchright install --with-deps chrome
+
+      # Hafıza bir yerde ezilmiş olsa bile daha önce gönderilen ilan (başlık + şirket) bir daha gönderilmez.
+      - name: Merge sent-job memory
+        env:
+          STATE_KEY: ${{ secrets.STATE_KEY }}
+        run: python state_merge.py 30
 
       # Yalnızca AI modeli önbelleğe alınır; anahtar sabit (restore-keys yok), böylece bir çalışma
       # sonraki çalışmalara değiştirilmiş model dosyası bırakamaz.
