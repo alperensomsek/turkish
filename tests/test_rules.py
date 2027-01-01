@@ -153,7 +153,7 @@ def test_cv_for_turkey(job):
     assert "work permit" not in cv["summary"].lower()                    # Türkiye CV'sinde izin satırı yok
     assert ai_style_issues(cv_prose(cv), check_rhythm=False) == []
     if re.search(r"english|ingilizce", job["description"], re.I):
-        assert re.match(r"(Fluent English|Works in English)", cv["summary"])
+        assert re.match(r"(Advanced English|Works in English)", cv["summary"])
 
 
 def test_cv_pdf_single_page(tmp_path):
@@ -190,10 +190,11 @@ def test_turkish_posting_gets_turkish_letter(a):
     text = letter_text(L)
     assert L["lang"] == "tr" and text.startswith("Sayın Tofaş İşe Alım Ekibi,") and "Saygılarımla," in text
     assert "Kariyer.net'te" in text and "Bursa" in text
+    assert "iş arama" not in text and "%90" not in text and "%97" not in text   # araç anılmaz, eski iddia yok
     assert not re.search(r"root cause analysis|automation|Dear|Kind regards", text)
     assert not L["achievements"][0].startswith("Ayrıca")
     assert ai_style_issues(text) == [], text
-    for fact in ["5-10 dakikadan 10-15 saniyeye", "1.000'den fazla", "%90"]:   # rakamlar CV ile aynı
+    for fact in ["5-10 dakikadan 10-15 saniyeye", "1.000'den fazla", "400'ü aşkın", "%99"]:  # rakamlar CV ile aynı
         assert any(fact in e for e in __import__("profile_data").EVIDENCE_FIRST_TR)
 
 

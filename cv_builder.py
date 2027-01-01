@@ -68,92 +68,90 @@ FOCUS_TITLE = {
 FOCUS = {
     "compliance": (r"complian|audit|risk|regulat|polic|control|kyc|aml|fraud|safety|governance|uyum|denetim|"
                    r"mevzuat|i[çc] kontrol|masak",
-                   "risk management, quality assurance and resolving recurring audit errors"),
+                   "risk management and resolving recurring audit errors"),
     "data": (r"\bdata\b|analy[st]|report|dashboard|insight|\bsql\b|power ?bi|\bbi\b|statistic|\bveri|rapor|analiz",
-             "data analysis, Power BI dashboards and process improvement"),
+             "data analysis, Power BI and process improvement"),
     "automation": (r"automat|script|tool|python|workflow|developer|engineer|javascript|\bai\b|otomasyon|yaz[ıi]l[ıi]m",
                    "automation, data validation and process improvement"),
     "operations": (r"process|operation|quality|improv|efficien|procedure|service|customer|support|s[üu]re[çc]|"
                    r"operasyon|kalite|iyile[şs]tir|verimlilik",
-                   "process improvement, quality assurance and risk management"),
+                   "process improvement, business operations and risk management"),
 }
 
 # Özetteki "ne işte iyi" kısmı: CV'de BİREBİR geçen yöntemler; ilan hangilerini istiyorsa onlar öne çıkar.
 METHODS = [
     ("risk management", r"\brisk"),
-    ("quality assurance", r"quality assurance|\bqa\b|quality control|quality check|kalite (g[üu]vence|kontrol)"),
     ("Root Cause Analysis", r"root[- ]cause|5 whys|investigat|k[öo]k neden"),
     ("process improvement", r"process improvement|continuous improvement|improv\w+ (the )?process|optimi[sz]|"
                             r"s[üu]re[çc] (iyile[şs]tir|geli[şs]tir)|s[üu]rekli iyile[şs]tir"),
     ("data validation", r"data (validation|quality|accuracy|integrity)|validat|veri (do[gğ]rula|kalite)"),
-    ("Power BI dashboards", r"dashboard|power ?bi|visuali[sz]|g[öo]sterge panel|g[öo]rselle[şs]tir"),
+    ("business operations", r"business operations|operational"),
     ("automation", r"automat|otomasyon"),
     ("Agile/Kanban", r"\bagile\b|kanban|scrum|[çc]evik"),
 ]
 METHOD_DEFAULTS = {
-    "compliance": ["risk management", "quality assurance", "Root Cause Analysis"],
-    "data": ["Power BI dashboards", "data validation", "process improvement"],
+    "compliance": ["risk management", "Root Cause Analysis", "process improvement"],
+    "data": ["data validation", "Root Cause Analysis", "process improvement"],
     "automation": ["automation", "data validation", "process improvement"],
-    "operations": ["process improvement", "quality assurance", "risk management"],
+    "operations": ["process improvement", "business operations", "risk management"],
 }
 
 # Maddelerde varyant seçerken ilanın alanına ait kelimeler biraz daha ağır basar (6 harflik kökler).
 FOCUS_BOOST = {
-    "compliance": "policy violat audit risk safety compli classi root",
-    "data": "analyz analys python dashbo power report data",
-    "automation": "automa tool browse develo javasc built",
-    "operations": "produc improv quality error coordi team process",
+    "compliance": "policy regula safety compli classi audit root",
+    "data": "analyz datase python insigh data",
+    "automation": "automa workfl browse develo",
+    "operations": "collab report reduce improv quality proces",
 }
 
 # Özet cümleleri: her alan için birkaç açılış. Aynı ilan hep aynı metni alır, farklı ilanlar farklısını.
 # Hepsi yalnızca CV'deki bilgileri kullanır; kalıp kelime (leverage, spearheaded...) yok.
 LEADS = {
     "compliance": [
-        "Analytical professional with 2 years of compliance experience at Amazon, analyzing 1,000+ cases monthly "
-        "for EMEA/US risk teams and resolving recurring audit errors",
-        "Compliance Associate with 2 years at Amazon, analyzing 1,000+ cases monthly for EMEA/US risk teams and "
-        "tracing recurring audit errors to their root cause",
-        "2 years of compliance experience at Amazon: safety policy reviews, 1,000+ cases monthly for EMEA/US risk "
-        "teams and fixing recurring audit errors at the source",
+        "Analytical professional with 2 years of compliance, audit and risk experience at Amazon, reviewing 1,000+ "
+        "products per month and tracing recurring audit errors to their root cause",
+        "Compliance Associate with 2 years at Amazon, classifying 1,000+ products per month against EMEA/US "
+        "regulations and safety standards, and finding the root cause of recurring audit errors",
+        "2 years of compliance, audit and risk work at Amazon, checking 1,000+ products per month against EMEA/US "
+        "regulations and resolving recurring audit errors",
     ],
     "data": [
-        "Analytical professional with 2 years of experience at Amazon, analyzing 1,000+ cases monthly in Python and "
-        "building Power BI dashboards for EMEA/US risk teams",
-        "Analyst with 2 years at Amazon, working in Python on 1,000+ cases monthly and building Power BI dashboards "
-        "for EMEA/US risk teams",
-        "2 years at Amazon turning 1,000+ cases monthly into Python analysis and Power BI dashboards for EMEA/US "
-        "risk teams",
+        "Analytical professional with 2 years at Amazon, analyzing large, complex datasets in Python and finding "
+        "recurring audit errors with Root Cause Analysis",
+        "Analyst with 2 years at Amazon, turning large, complex datasets into actionable insights with Python",
+        "2 years at Amazon working with large, complex datasets in Python, now building an ETL pipeline on "
+        "Databricks",
     ],
     "automation": [
-        "Analytical professional with 2 years of experience at Amazon, developing a browser-based automation tool "
-        "that cut audit time from 5-10 minutes to 10-15 seconds per case",
-        "Analyst who automates manual work; in 2 years at Amazon built a browser-based tool that cut audit time "
-        "from 5-10 minutes to 10-15 seconds per case",
-        "2 years at Amazon automating manual review work, including a browser-based tool that cut audit time from "
-        "5-10 minutes to 10-15 seconds per case",
+        "Analytical professional with 2 years at Amazon, developing an internal browser-based automation workflow "
+        "to reduce risks",
+        "Analyst who automates manual work; built a Chrome extension that cut manual review time from 5-10 minutes "
+        "to 10-15 seconds per case",
+        "2 years at Amazon automating manual review work, including a browser-based workflow and a Chrome "
+        "extension with 99% keyword accuracy",
     ],
     "operations": [
-        "Analytical professional with 2 years of experience at Amazon, leading internal project improvements "
-        "across 4+ teams that helped to drop error rates by over 90%",
-        "2 years at Amazon improving how work gets done, including an OCR translation project across 4+ teams "
-        "that cut error rates by over 90%",
-        "Process-minded analyst with 2 years at Amazon; led internal improvements across 4+ teams that dropped "
-        "error rates by over 90%",
+        "Analytical professional with 2 years of compliance, audit and risk experience at Amazon, reporting on 400+ "
+        "documents with 10+ cross-functional team members",
+        "2 years at Amazon improving business operations, from 1,000+ product reviews per month to reporting on "
+        "400+ documents with cross-functional teams",
+        "Process-minded analyst with 2 years at Amazon; found recurring audit errors with Root Cause Analysis and "
+        "automated manual review work",
     ],
 }
 EDUCATION_LINES = [
-    "Master's degree in Computer Science and Bachelor's degree in Mathematics.",
-    "Holds a Master's in Computer Science (GPA 4.75/5.0) and a Bachelor's in Mathematics.",
-    "Master's in Computer Science, Bachelor's in Mathematics.",
+    "Master of Science in Computer Science and Bachelor of Science in Mathematics.",
+    "Holds a Master of Science in Computer Science (GPA 4.75/5.0) and a Bachelor of Science in Mathematics.",
+    "MSc in Computer Science, BSc in Mathematics.",
 ]
 SKILL_LINES = [
     "Skilled in {skills} for {methods}.",
-    "Works with {skills} every day; strongest in {methods}.",
+    "Works with {skills}, with a focus on {methods}.",
     "Uses {skills} for {methods}.",
 ]
 ENGLISH_LINES = [  # İngilizce isteyen ilanlarda özetin ilk cümlesi (ilk eleme genelde dil)
-    "Fluent English (C1), native Turkish.",
-    "Works in English at C1 level; native Turkish speaker.",
+    "Advanced English (B2), native Turkish.",
+    "Works in English at B2 (advanced) level; native Turkish speaker.",
 ]
 
 
@@ -234,13 +232,14 @@ def _join(items: list) -> str:
 # İçerik
 # ---------------------------------------------------------------------------
 def base_cv() -> dict:
-    """Orijinal CV (cv-alperen-simsek.pdf) — karşılaştırma için referans."""
+    """Orijinal CV (CV-Alperen-Simsek.pdf) — karşılaştırma için referans."""
     return {
         "summary": P.CV_SUMMARY,
         "experience": [{**e, "bullets": [b[0] for b in e["bullets"]]} for e in P.CV_EXPERIENCE],
         "education": list(P.CV_EDUCATION),
         "volunteering": [{**e, "bullets": [b[0] for b in e["bullets"]]} for e in P.CV_VOLUNTEERING],
-        "project": P.CV_PROJECT[0], "awards": list(P.CV_AWARDS),
+        "projects": [(p["name"], p["dates"], p["variants"][0]) for p in P.CV_PROJECTS],
+        "awards": list(P.CV_AWARDS),
         "skills": [(label, list(items)) for label, items in P.CV_SKILL_LINES],
         "languages": list(P.CV_LANGUAGES), "role": "", "company": "", "keywords": [],
     }
@@ -288,7 +287,7 @@ def tailored_summary(job: dict) -> str:
     # İlanın istediği (ve CV'de gerçekten olan) yöntemler önce; yetmezse alanın varsayılanları.
     methods = [name for name, pat in METHODS if re.search(pat, text)]
     methods = methods + [m for m in METHOD_DEFAULTS[focus] if m not in methods]
-    # Beceri listesinde zaten geçen şey ("Power BI" / "Power BI dashboards") iki kez yazılmasın.
+    # Beceri listesinde zaten geçen şey ("Python" / "Python analysis") iki kez yazılmasın.
     methods = [m for m in methods if not any(m.lower().startswith(s.lower()) for s in skills)][:3]
     lead = _pick(LEADS[focus], seed, 0) + "."
     edu = _pick(EDUCATION_LINES, seed, 1)
@@ -319,7 +318,8 @@ def build_cv(job: dict, matched_skills: list | None = None) -> dict:
     return {
         "summary": tailored_summary(job),
         "experience": experience, "education": list(P.CV_EDUCATION), "volunteering": volunteering,
-        "project": _pick_variant(P.CV_PROJECT, weights), "awards": list(P.CV_AWARDS),
+        "projects": [(p["name"], p["dates"], _pick_variant(p["variants"], weights)) for p in P.CV_PROJECTS],
+        "awards": list(P.CV_AWARDS),
         "skills": [(label, _order_skills(items, job_text)) for label, items in P.CV_SKILL_LINES],
         "languages": list(P.CV_LANGUAGES), "role": role, "company": company,
         "keywords": [k for k in keywords if k],
@@ -336,7 +336,7 @@ def cv_text(cv: dict) -> str:
     parts = [P.NAME, cv["summary"]]
     for e in cv["experience"] + cv["education"] + cv["volunteering"]:
         parts += [e["org"], e["place"], _plain(e["role"]), e["dates"]] + e.get("bullets", [])
-    parts.append(P.CV_PROJECT_NAME + " " + cv["project"])
+    parts += [f"{name} {dates} {text}" for name, dates, text in cv["projects"]]
     parts += [f"{t} – {o} {d}" for t, o, d in cv["awards"]]
     parts += [f"{label}: " + ", ".join(items) for label, items in cv["skills"]]
     parts += [f"{l} {lvl}" for l, lvl in cv["languages"]]
@@ -346,7 +346,7 @@ def cv_text(cv: dict) -> str:
 def cv_prose(cv: dict) -> str:
     """Yalnızca yazı içeriği (özet, maddeler, proje): üslup kontrolü için; tarih/başlık satırları hariç."""
     bullets = [b for e in cv["experience"] + cv["volunteering"] for b in e.get("bullets", [])]
-    return "\n".join([cv["summary"], *bullets, cv["project"]])
+    return "\n".join([cv["summary"], *bullets, *[t for _, _, t in cv["projects"]]])
 
 
 def _fold(t: str) -> str:
@@ -364,8 +364,9 @@ def verify_cv(cv: dict) -> list:
     for tok in sorted(set(re.findall(r"\d+(?:\.\d+)?[%+]?", original))):
         if tok not in out:
             problems.append(f"rakam kayboldu: {tok}")
-    must = [P.CV_PROJECT_NAME] + [x for e in P.CV_EXPERIENCE + P.CV_EDUCATION + P.CV_VOLUNTEERING
-                                  for x in (e["org"], e["place"], e["role"], e["dates"])]
+    must = [x for p in P.CV_PROJECTS for x in (p["name"], p["dates"])]
+    must += [x for e in P.CV_EXPERIENCE + P.CV_EDUCATION + P.CV_VOLUNTEERING
+             for x in (e["org"], e["place"], e["role"], e["dates"])]
     must += [i for _, items in P.CV_SKILL_LINES for i in items] + [t for t, _, _ in P.CV_AWARDS]
     must += [f"{l} {lvl}" for l, lvl in P.CV_LANGUAGES]
     for m in must:
@@ -504,22 +505,6 @@ def _render(cv: dict, scale: float):
     heading("VOLUNTEERING")
     for e in cv["volunteering"]:
         entry(e)
-    heading("PROJECTS")
-    pdf.set_font(font, "", body)
-    pdf.multi_cell(w, lh, f"**__{esc(P.CV_PROJECT_NAME)}__** {esc(cv['project'])}", markdown=True, align="L",
-                   new_x="LMARGIN", new_y="NEXT")
-    heading("AWARDS & CERTIFICATES")
-    for t, org, d in cv["awards"]:
-        y = pdf.get_y()
-        pdf.set_font(font, "I", 10.9 * s)
-        dw = pdf.get_string_width(conv(d)) + 1
-        pdf.set_xy(pdf.l_margin + w - dw - 8, y)
-        pdf.cell(dw, lh, conv(d), align="R")
-        pdf.set_xy(pdf.l_margin, y)
-        pdf.set_font(font, "", 10.9 * s)
-        pdf.cell(w - dw - 10, lh, f"**{esc(t)}** – {esc(org)}" if conv is not _ascii else f"**{esc(t)}** - {esc(org)}",
-                 markdown=True)
-        pdf.set_xy(pdf.l_margin, y + lh)
     heading("SKILLS")
     for label, items in cv["skills"]:
         size = body  # CV'deki gibi: uzun satır tek satıra sığana kadar punto küçülür (en fazla %18)
@@ -535,6 +520,24 @@ def _render(cv: dict, scale: float):
         dot = "•" if conv is not _ascii else "-"
         pdf.multi_cell(w - 2, lh, f"{dot} **{esc(label)}:** " + esc(", ".join(items)), markdown=True, align="L",
                        new_x="LMARGIN", new_y="NEXT")
+    heading("PROJECTS")
+    for name, dates, text in cv["projects"]:
+        two_sides(name, dates, "B", "I", 11.4 * s)
+        pdf.set_font(font, "", body)
+        pdf.multi_cell(w, lh, conv(text), align="L", new_x="LMARGIN", new_y="NEXT")
+        pdf.ln(1.0 * s)
+    heading("TRAININGS & CERTIFICATES")
+    for t, org, d in cv["awards"]:
+        y = pdf.get_y()
+        pdf.set_font(font, "I", 10.9 * s)
+        dw = pdf.get_string_width(conv(d)) + 1
+        pdf.set_xy(pdf.l_margin + w - dw - 8, y)
+        pdf.cell(dw, lh, conv(d), align="R")
+        pdf.set_xy(pdf.l_margin, y)
+        pdf.set_font(font, "", 10.9 * s)
+        pdf.cell(w - dw - 10, lh, f"**{esc(t)}** – {esc(org)}" if conv is not _ascii else f"**{esc(t)}** - {esc(org)}",
+                 markdown=True)
+        pdf.set_xy(pdf.l_margin, y + lh)
     heading("LANGUAGES")
     y = pdf.get_y()
     pdf.set_font(font, "", 10.9 * s)
